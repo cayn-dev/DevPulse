@@ -10,7 +10,7 @@ const body = (method: string, value?: unknown) => ({ method, ...(value === undef
 export const projects = {
   list: (q = '', language = '') => request<LocalProject[]>('/api/projects?q=' + encodeURIComponent(q) + '&language=' + encodeURIComponent(language)),
   get: (id: string) => request<LocalProject>('/api/projects/' + id),
-  create: (value: { name: string; description: string; action: string; path?: string; remote_url?: string; use_github_account?: boolean }) => request<LocalProject>('/api/projects', body('POST', { ...value, confirm: true })),
+  create: (value: { name: string; description: string; action: string; path?: string; remote_url?: string; use_github_account?: boolean; files?:Record<string,string> }) => request<LocalProject>('/api/projects', body('POST', { ...value, confirm: true })),
   open: (id: string) => request<LocalProject>('/api/projects/' + id + '/open', body('POST')),
   tree: (id: string, path = '') => request<{ items: TreeEntry[]; limited: boolean }>('/api/projects/' + id + '/tree?path=' + encodeURIComponent(path)),
   read: (id: string, path: string) => request<ProjectFile>('/api/projects/' + id + '/file?path=' + encodeURIComponent(path)),

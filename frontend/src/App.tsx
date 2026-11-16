@@ -1,10 +1,12 @@
 import { lazy, Suspense } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { InteractionMotion } from './components/InteractionMotion'
 import { ThemeProvider } from './components/Theme'
 import { ToastProvider } from './components/Toast'
 import { NativeWorkspaceLayout } from './components/NativeWorkspaceLayout'
 import { api } from './lib/api'
+import { BrowserFeature } from './pages/WebWorkspace'
 import { LoadingPanel } from './components/Primitives'
 
 const LandingPage = lazy(() => import('./pages/LandingPage').then((module) => ({ default: module.LandingPage })))
@@ -42,7 +44,7 @@ function AppRoutes() {
     <Suspense fallback={<div className="startup-screen"><LoadingPanel label="Opening DevPulse" /></div>}>
     <Routes>
       <Route path="/" element={<LandingPage />} />
-      <Route path="/connect" element={<ConnectPage />} />
+      <Route path="/connect" element={<BrowserFeature area="connect"><ConnectPage /></BrowserFeature>} />
       <Route path="/privacy" element={<LegalPage kind="privacy" />} />
       <Route path="/terms" element={<LegalPage kind="terms" />} />
       <Route
@@ -57,17 +59,17 @@ function AppRoutes() {
         <Route path="repository-overview" element={<OverviewPage />} />
         <Route path="projects" element={<ProjectsPage />} />
         <Route path="code" element={<CodeWorkspacePage />} />
-        <Route path="git" element={<GitWorkspacePage />} />
-        <Route path="agents" element={<AgentsPage />} />
-        <Route path="models" element={<AgentsPage />} />
-        <Route path="conversations" element={<ConversationsPage />} />
-        <Route path="assistant" element={<AIStudioPage />} />
+        <Route path="git" element={<BrowserFeature area="git"><GitWorkspacePage /></BrowserFeature>} />
+        <Route path="agents" element={<BrowserFeature area="agents"><AgentsPage /></BrowserFeature>} />
+        <Route path="models" element={<BrowserFeature area="models"><AgentsPage /></BrowserFeature>} />
+        <Route path="conversations" element={<BrowserFeature area="conversations"><ConversationsPage /></BrowserFeature>} />
+        <Route path="assistant" element={<BrowserFeature area="assistant"><AIStudioPage /></BrowserFeature>} />
         <Route path="automation" element={<AutomationPage />} />
         <Route path="tasks" element={<TasksPage />} />
         <Route path="sessions" element={<SessionViews/>}/>
         {['guides','help','security','about','appearance','workspace-activity','development-analytics'].map(path=><Route key={path} path={path} element={<WorkspaceToolsPage/>}/>)}
-        {['deployments','deployments/:deployment','deployment-history','environments'].map(path=><Route key={path} path={path} element={<DeployPage/>}/>)}
-        {['providers','connected-apps'].map(path=><Route key={path} path={path} element={<IntegrationsPage/>}/>)}
+        {['deployments','deployments/:deployment','deployment-history','environments'].map(path=><Route key={path} path={path} element={<BrowserFeature area={path.split('/')[0]}><DeployPage/></BrowserFeature>}/>)}
+        {['providers','connected-apps'].map(path=><Route key={path} path={path} element={<BrowserFeature area={path}><IntegrationsPage/></BrowserFeature>}/>)}
         <Route path="repositories" element={<RepositoriesPage />} />
         <Route path="repositories/:owner/:name" element={<RepositoryDetailPage />} />
         <Route path="analytics" element={<AnalyticsPage />} />
@@ -75,8 +77,8 @@ function AppRoutes() {
         <Route path="explore" element={<ExplorePage />} />
         <Route path="collections" element={<CollectionsPage />} />
         <Route path="collections/:id" element={<CollectionsPage />} />
-        <Route path="settings" element={<SettingsPage />} />
-        <Route path="ai" element={<AIStudioPage />} />
+        <Route path="settings" element={<BrowserFeature area="settings"><SettingsPage /></BrowserFeature>} />
+        <Route path="ai" element={<BrowserFeature area="assistant"><AIStudioPage /></BrowserFeature>} />
         <Route path="integrations" element={<IntegrationsPage />} />
         <Route path="*" element={<Navigate to="/app" replace />} />
       </Route>
@@ -90,6 +92,7 @@ export default function App() {
   return (
     <ThemeProvider>
       <ToastProvider>
+        <InteractionMotion />
         <AppRoutes />
       </ToastProvider>
     </ThemeProvider>

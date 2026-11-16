@@ -34,7 +34,7 @@ async function build(){
  signWindows(offline);
  const hash=crypto.createHash('sha512');
  for await (const chunk of fs.createReadStream(offline))hash.update(chunk);
- const defs={VERSION:version,ICON:path.join(root,'desktop/assets/icon.ico'),OUTPUT:output,CHECKSUM:hash.digest('hex').toUpperCase(),DOWNLOAD_URL:'https://github.com/cayn176/DevPulse/releases/download/v'+version+'/'+file,PLUGIN_DIRECTORY:plugins,UTIL_INCLUDE:path.join(root,'node_modules/app-builder-lib/templates/nsis/include/StdUtils.nsh')};
+ const defs={VERSION:version,ICON:path.join(root,'desktop/assets/icon.ico'),OUTPUT:output,CHECKSUM:hash.digest('hex').toUpperCase(),DOWNLOAD_URL:'https://github.com/cayn-dev/DevPulse/releases/download/v'+version+'/'+file,PLUGIN_DIRECTORY:plugins,UTIL_INCLUDE:path.join(root,'node_modules/app-builder-lib/templates/nsis/include/StdUtils.nsh')};
  const args=['/V2',...Object.entries(defs).map(([k,v])=>'/D'+k+'='+v),path.join(__dirname,'installer/bootstrap.nsi')];
  const result=spawnSync(compiler,args,{stdio:'inherit',windowsHide:true,env:buildEnv});if(result.status!==0)process.exit(result.status||1);
  signWindows(output);

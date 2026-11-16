@@ -9,7 +9,7 @@ import { runtime } from '../lib/runtime'
 import type { User } from '../lib/types'
 import '../styles/reference-manager.css'
 
-type Diagnostics = {git:boolean;vscode:boolean;projects:number;github_configured:boolean}
+type Diagnostics = {git:boolean;vscode:boolean;projects:number;github_configured:boolean;public_login?:string}
 type Status = {label:string;authorized?:boolean;detail?:string;tone?:'good'|'warn'}
 type Category = 'AI providers'|'Version control'|'Deployment'|'Development tools'
 type Connector = {id:string;name:string;category:Category;icon:typeof Terminal;text:string;doc:string;route:string;status:Status}
@@ -48,6 +48,7 @@ function Credential({connection}:{connection:ProviderConnection}) {
 }
 
 export function IntegrationsPage() {
+  const web=import.meta.env.MODE==='preview'
   const {user}=useOutletContext<{user:User}>()
   const location=useLocation()
   const initial=location.pathname.endsWith('connected-apps')?'connected':'all'
@@ -60,6 +61,7 @@ export function IntegrationsPage() {
   const vercel=useQuery({queryKey:['vercel','status'],queryFn:()=>request<{connected:boolean;username?:string}>('/api/vercel/status'),retry:false})
   const keys=useQuery({queryKey:['ai-connections'],queryFn:ai.connections})
   function agentStatus(id:string):Status{
+    if(web)return {label:'Desktop',detail:'Requires local runtime'}
     const p=runtimeInfo.data?.find(x=>x.id===id)
     if(!p)return runtimeInfo.isPending?pending:unavailable
     if(p.status==='connected')return {label:'Connected',authorized:true,tone:'good',detail:p.version||'Verified runtime'}
@@ -73,7 +75,7 @@ export function IntegrationsPage() {
     {id:'codex',name:'OpenAI Codex',category:'AI providers',icon:Terminal,text:'Local Codex threads, streaming replies and tool approvals.',doc:'https://developers.openai.com/codex/app-server/',route:'/app/guides?agent=codex',status:agentStatus('codex')},
     {id:'claude',name:'Claude Agent',category:'AI providers',icon:Asterisk,text:'Project sessions through the Claude Agent SDK.',doc:'https://code.claude.com/docs/en/agent-sdk/overview',route:'/app/guides?agent=claude',status:agentStatus('claude')},
     {id:'cursor',name:'Cursor',category:'AI providers',icon:SquareTerminal,text:'Native agent sessions through the Cursor CLI and ACP.',doc:'https://cursor.com/docs/cli/acp',route:'/app/guides?agent=cursor',status:agentStatus('cursor')},
-    {id:'github',name:'GitHub',category:'Version control',icon:Github,text:'Repositories, pull requests and issues with scoped access.',doc:'https://docs.github.com/en/authentication',route:'/connect',status:local.isPending?pending:local.isError?unavailable:local.data?.github_configured?{label:'Account linked',authorized:true,detail:'@'+user.login,tone:'good'}:required},
+    {id:'github',name:'GitHub',category:'Version control',icon:Github,text:'Repositories, pull requests and issues with scoped access.',doc:'https://docs.github.com/en/authentication',route:web?'/app/repositories':'/connect',status:local.isPending?pending:local.isError?unavailable:local.data?.github_configured?{label:web?'Public profile':'Account linked',authorized:true,detail:'@'+(local.data.public_login||user.login),tone:'good'}:required},
     {id:'git',name:'Git',category:'Version control',icon:GitBranch,text:'Local commits, branches and working-tree diffs.',doc:'https://git-scm.com/doc',route:'/app/git',status:localStatus(local.data?.git)},
     {id:'vercel',name:'Vercel',category:'Deployment',icon:Triangle,text:'Inspect deployment logs and review builds before publishing.',doc:'https://vercel.com/docs/rest-api',route:'/app/deployments',status:vercel.isPending?pending:vercel.isError?unavailable:vercel.data?.connected?{label:'Connected',authorized:true,tone:'good',detail:vercel.data.username}:required},
     {id:'folders',name:'Local folders',category:'Development tools',icon:Folder,text:'Explicit, project-scoped access to files on your computer.',doc:'/app/guides',route:'/app/projects',status:local.isError?unavailable:local.isPending?pending:{...localAvailable,detail:local.data?.projects+' projects'}},
@@ -97,7 +99,7 @@ export function IntegrationsPage() {
       {c.doc.startsWith('/')?<Link className="ref-doc" to={c.doc}>Guide <ExternalLink size={11}/></Link>:<a className="ref-doc" href={c.doc} target="_blank" rel="noreferrer">Documentation <ExternalLink size={11}/></a>}</footer>
     </article>)}</div>
     {!list.length&&<div className="ref-empty">No integrations match these filters. <button onClick={()=>{setTab('all');setCategory(null);setSearch('')}}>Show all integrations</button></div>}
-    <div className="ref-credentials-bar"><div><strong>DevPulse AI credentials</strong><p>Configure OpenAI, Anthropic or Cursor Cloud API access separately from native agent sign-in.</p></div><Button onClick={()=>setCredentials('openai')}><KeyRound size={14}/>API credentials</Button></div>
+    <div className="ref-credentials-bar"><div><strong>DevPulse AI credentials</strong><p>{web?"Use the server-managed AI in this workspace.":"Configure OpenAI, Anthropic or Cursor Cloud API access separately from native agent sign-in."}</p></div>{web?<Link className="button button-secondary" to="/app/assistant">Open managed chat →</Link>:<Button onClick={()=>setCredentials('openai')}><KeyRound size={14}/>API credentials</Button>}</div>
     {openCredential&&<Dialog title="DevPulse AI credentials" onClose={()=>setCredentials(null)}>{credentialsContent}</Dialog>}
   </div>
 }

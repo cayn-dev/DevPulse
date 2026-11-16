@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {  ChevronDown, Info, ListChecks, Play, Plus, Search, Workflow as WorkflowIcon } from 'lucide-react'
 import { Button, Dialog, Input, PageHeading } from '../components/Primitives'
@@ -19,7 +19,7 @@ function WorkflowEditor({workflow,list,onClose,onSaved}:{workflow:Workflow|null;
     <form className="ref-form" onSubmit={e=>{e.preventDefault();save.mutate()}}>
       <label>Workflow name<Input autoFocus value={form.name} onChange={e=>setForm({...form,name:e.target.value})} placeholder="Review working tree" maxLength={140} required/></label>
       <label>Project<select value={form.project_id||''} onChange={e=>setForm({...form,project_id:e.target.value||null})} required={form.action==='git_review'}><option value="">Workspace</option>{list.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
-      <label>Action<select value={form.action} onChange={e=>setForm({...form,action:e.target.value as Workflow['action']})}>{Object.entries(actionNames).map(([v,label])=><option key={v} value={v}>{label}</option>)}</select></label>
+      <label>Action<select value={form.action} onChange={e=>setForm({...form,action:e.target.value as Workflow['action']})}>{Object.entries(actionNames).filter(([key])=>key!=='git_review'||import.meta.env.MODE!=='preview').map(([v,label])=><option key={v} value={v}>{label}</option>)}</select></label>
       <label>Task instructions<textarea value={form.instructions} onChange={e=>setForm({...form,instructions:e.target.value})} placeholder="Describe the follow-up task…" maxLength={1000} required/></label>
       {form.action==='git_review'&&<small>The preview includes the selected project's current branch and up to 30 changed file paths.</small>}
       <label className="ref-check"><input type="checkbox" checked={form.enabled} onChange={e=>setForm({...form,enabled:e.target.checked})}/>Enable manual runs</label>
@@ -62,6 +62,8 @@ export function AutomationPage(){
   const last=current?runs.find(r=>r.workflow_id===current.id):null
   const change=useMutation({mutationFn:async(w:Workflow)=>{await automation.save({name:w.name,project_id:w.project_id,action:w.action,instructions:w.instructions,enabled:!w.enabled},w.id)},onSuccess:()=>invalidate(cache)})
   const remove=useMutation({mutationFn:(id:string)=>automation.remove(id),onSuccess:async()=>{setDeleting(null);await invalidate(cache)}})
+  const [params,setParams]=useSearchParams()
+  useEffect(()=>{if(params.get('create')==='1'){setEditor(null);setParams({}, {replace:true})}},[params,setParams])
   const openNew=()=>setEditor(null)
   return <div className="ref-page"><PageHeading title="Automation" description="Inspect each trigger and review the task before it runs." action={<Button variant="primary" onClick={openNew}><Plus size={16}/>Create workflow</Button>}/>
     <div className="ref-notice"><Info size={18}/><div><strong>Manual workflows · Local execution</strong><p>Preview a task or collect Git changes from a registered project. Each run requires confirmation and records its result in this workspace.</p></div></div>

@@ -50,7 +50,7 @@ export function RepositoryCard({ repository, layout = 'grid' }: { repository: Re
         </div>
         <div className="repo-actions">
           <button className={'icon-button favorite-toggle ' + (repository.favorite ? 'is-favorite' : '')} aria-label={repository.favorite ? 'Remove favorite' : 'Add favorite'} aria-pressed={repository.favorite} onClick={() => favorite.mutate()} disabled={favorite.isPending} title={repository.favorite ? 'Remove favorite' : 'Add favorite'}><Star size={16} fill={repository.favorite ? 'currentColor' : 'none'} /></button>
-          <a className="icon-button" href={repository.html_url} target="_blank" rel="noreferrer" aria-label={'Open ' + repository.full_name + ' on GitHub'} title="Open on GitHub"><ArrowUpRight size={16} /></a>
+          {repository.html_url&&<a className="icon-button" href={repository.html_url} target="_blank" rel="noreferrer" aria-label={'Open ' + repository.full_name + ' on GitHub'} title="Open on GitHub"><ArrowUpRight size={16} /></a>}
         </div>
       </div>
       <p className="repo-description">{repository.description || 'No description provided.'}</p>

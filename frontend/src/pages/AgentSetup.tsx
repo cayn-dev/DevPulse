@@ -57,11 +57,11 @@ function SetupSteps({id, agent}: {id: Agent; agent: typeof agents[Agent]}) {
     <ol className="setup-steps">
       <li><h3>Prepara {agent.name}</h3><p>{agent.install}</p><a href={agent.url} target="_blank" rel="noreferrer">{id==='claude'?'Apri la console Anthropic':'Apri la guida di installazione'} ↗</a>{agent.check&&command(agent.check)}</li>
       <li><h3>Collega il tuo account</h3><p>{agent.auth}</p>{agent.login?command(agent.login):<Link to="/app/providers?provider=anthropic">Apri le impostazioni Anthropic →</Link>}</li>
-      <li><h3>Verifica in DevPulse</h3>{preview?<p>La preview mostra i passaggi. Apri DevPulse sul tuo PC per verificare il collegamento con la CLI o con il tuo account.</p>:<><p>La verifica controlla il runtime e l’accesso all’account sul tuo computer.</p><Button loading={verify.isPending} onClick={()=>verify.mutate()}>Verifica {agent.name}</Button>
+      <li><h3>Verifica in DevPulse</h3>{preview?<p>Per verificare la CLI o il tuo account usa <a href="/download">DevPulse Desktop per Windows</a>.</p>:<><p>La verifica controlla il runtime e l’accesso all’account sul tuo computer.</p><Button loading={verify.isPending} onClick={()=>verify.mutate()}>Verifica {agent.name}</Button>
       {connection?.status==='connected'&&<p role="status">Collegato · {connection.models?.length||0} modelli rilevati</p>}
       {(verify.error||states.error)&&<p role="alert">{(verify.error||states.error)?.message}</p>}
       {verify.isSuccess&&connection?.status!=='connected'&&<p role="status">Accesso da completare. Esegui il passaggio 2 e ripeti la verifica.</p>}</>}</li>
-      <li><h3>Avvia la prima chat</h3><p>Apri una cartella in Projects. Poi scegli il progetto in Conversations, premi New conversation e scrivi il primo messaggio.</p><div className="quick-links"><Link to="/app/projects">Apri Projects →</Link><Link to={'/app/conversations?agent='+id}>Conversa con {agent.name} →</Link></div></li>
+      <li><h3>Avvia la prima chat</h3><p>Apri una cartella in Projects. Poi scegli il progetto in Conversations, premi New conversation e scrivi il primo messaggio.</p><div className="quick-links"><Link to="/app/projects">Apri Projects →</Link>{preview?<a href="/download">Scarica DevPulse Desktop →</a>:<Link to={'/app/conversations?agent='+id}>Conversa con {agent.name} →</Link>}</div></li>
     </ol>
     {copyFailed&&<p role="status">Seleziona il comando e copialo manualmente.</p>}
     <details><summary>Il collegamento non riesce?</summary><p>{agent.trouble}</p></details>

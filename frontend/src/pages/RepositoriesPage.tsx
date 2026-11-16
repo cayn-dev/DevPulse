@@ -4,6 +4,7 @@ import { Filter, Grid2X2, List, Search, SlidersHorizontal, Star, X } from 'lucid
 import { useSearchParams } from 'react-router-dom'
 import { RepositoryCard } from '../components/RepositoryCard'
 import { Button, EmptyPanel, ErrorPanel, Input, LoadingPanel, PageHeading, Panel } from '../components/Primitives'
+import { PublicProfile, isBrowserWorkspace } from './WebWorkspace'
 import { api } from '../lib/api'
 
 export function RepositoriesPage() {
@@ -70,6 +71,7 @@ export function RepositoriesPage() {
     <div className="page-stack">
       <PageHeading eyebrow="YOUR GITHUB PROJECTS" title="Repositories" description="Browse, search, and keep your projects organized." action={<span className="count-badge">{result.data ? result.data.total + ' repositories' : '—'}</span>} />
 
+      {isBrowserWorkspace && <PublicProfile/>}
       <Panel className="repository-toolbar">
         <label className="repository-search">
           <Search size={16} />

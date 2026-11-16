@@ -1,3 +1,4 @@
+import { Activity, ArrowUpRight, CircleCheck, GitPullRequest, Workflow } from 'lucide-react'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
@@ -9,23 +10,23 @@ import { Button, Input, Panel } from './Primitives'
 
 type Build={uid:string;name:string;state:string;created:number;project_id?:string}
 function useSignals(){
-  const task=useQuery({queryKey:['signal-tasks'],queryFn:automation.tasks,retry:false})
-  const runs=useQuery({queryKey:['signal-runs'],queryFn:automation.runs,retry:false})
+  const task=useQuery({queryKey:['local-work','tasks'],queryFn:automation.tasks,retry:false})
+  const runs=useQuery({queryKey:['local-work','runs'],queryFn:automation.runs,retry:false})
   const agents=useQuery({queryKey:['native-activity'],queryFn:()=>request<NativeSession[]>('/api/runtime/activity'),retry:false})
   const files=useQuery({queryKey:['local-projects'],queryFn:()=>projects.list(),retry:false})
   const account=useQuery({queryKey:['vercel','status'],queryFn:()=>request<{connected:boolean}>('/api/vercel/status'),retry:false})
-  const builds=useQuery({queryKey:['signal-builds'],queryFn:()=>request<Build[]>('/api/vercel/deployments'),enabled:!!account.data?.connected,retry:false})
+  const builds=useQuery({queryKey:['vercel','deployments',''],queryFn:()=>request<Build[]>('/api/vercel/deployments'),enabled:!!account.data?.connected,retry:false})
   return {task,runs,agents,files,account,builds}
 }
 export function SignalStrip(){
   const s=useSignals()
   const slots=[
-    {name:'Running sessions',v:s.agents.data?.filter(x=>['running','awaiting_approval'].includes(x.status||'')).length,to:'sessions'},
-    {name:'Open tasks',v:s.task.data?.filter(x=>!x.done).length,to:'tasks'},
-    {name:'Workflow runs',v:s.runs.data?.length,to:'automation'},
-    {name:'Failed builds',v:s.builds.data?.filter(x=>x.state==='ERROR').length,to:'deployments'}
+    {icon:Activity,name:'Running sessions',v:s.agents.data?.filter(x=>['running','awaiting_approval'].includes(x.status||'')).length,to:'sessions'},
+    {icon:CircleCheck,name:'Open tasks',v:s.task.data?.filter(x=>!x.done).length,to:'tasks'},
+    {icon:Workflow,name:'Workflow runs',v:s.runs.data?.length,to:'automation'},
+    {icon:GitPullRequest,name:'Failed builds',v:s.builds.data?.filter(x=>x.state==='ERROR').length,to:'deployments'}
   ]
-  return <div className="status-strip">{slots.map(x=><Link to={'/app/'+x.to} key={x.to}>{x.name}<strong title={x.v===undefined?'Unavailable for this workspace':undefined}>{x.v??'—'}</strong></Link>)}</div>
+  return <div className="studio-metrics">{slots.map(x=><Link to={'/app/'+x.to} key={x.to}><span><x.icon size={15}/>{x.name}</span><ArrowUpRight size={13}/><strong title={x.v===undefined?'Unavailable for this workspace':undefined}>{x.v??'—'}</strong></Link>)}</div>
 }
 export function ActivityLedger(){
  const s=useSignals(),[search,setSearch]=useState(''),[kind,setKind]=useState('All'),[days,setDays]=useState(30)

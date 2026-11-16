@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { SwitchWorkspace } from '../pages/WebWorkspace'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import { ExternalLink } from 'lucide-react'
@@ -30,7 +31,11 @@ export function OpenUrl({deployment,label='Open deployment'}:{deployment:Deploym
   const href=urlFor(deployment)
   return href&&deployment.state==='READY'?<a className="button button-secondary" href={href} target="_blank" rel="noreferrer">{label}<ExternalLink size={13}/></a>:<Button disabled>{label}</Button>
 }
-export function Connection({account,onClose}:{account?:Account;onClose:()=>void}){
+type ConnectionProps={account?:Account;onClose:()=>void}
+export function Connection(props:ConnectionProps){
+  return document.documentElement.dataset.workspace==='sample'?<SwitchWorkspace close={props.onClose}/>:<AccountConnection {...props}/>
+}
+function AccountConnection({account,onClose}:ConnectionProps){
   const cache=useQueryClient(),[token,setToken]=useState(''),[team,setTeam]=useState(account?.team||'')
   const change=useMutation({mutationFn:async(type:'save'|'remove')=>{
     await request(root+'/connection',type==='save'?json('PUT',{token,team}):json('DELETE'))
@@ -48,7 +53,11 @@ export function Connection({account,onClose}:{account?:Account;onClose:()=>void}
       {change.error&&<p role="alert">{change.error.message}</p>}<div className="dep-actions"><Button type="submit" variant="primary" loading={change.isPending}>Verify and connect</Button>{account?.connected&&<Button type="button" disabled={change.isPending} onClick={()=>change.mutate('remove')}>Disconnect</Button>}</div>
     </form></Dialog>
 }
-export function BuildDialog({projects,deployment,onClose}:{projects:Project[];deployment?:Deployment;onClose:()=>void}){
+type BuildProps={projects:Project[];deployment?:Deployment;onClose:()=>void}
+export function BuildDialog(props:BuildProps){
+  return document.documentElement.dataset.workspace==='sample'?<SwitchWorkspace close={props.onClose}/>:<ReviewBuild {...props}/>
+}
+function ReviewBuild({projects,deployment,onClose}:BuildProps){
   const eligible=projects.filter(p=>p.git==='github')
   const [id,setId]=useState(eligible[0]?.id||''),[branch,setBranch]=useState(eligible[0]?.production_branch||''),[target,setTarget]=useState('preview'),[review,setReview]=useState(!!deployment)
   const cache=useQueryClient(),navigate=useNavigate()

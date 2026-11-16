@@ -56,7 +56,7 @@ export function RepositoryDetailPage() {
         </div>
         <div className="detail-actions">
           <button className={'button button-secondary ' + (repo.favorite ? 'favorite-action-active' : '')} aria-pressed={repo.favorite} onClick={() => favorite.mutate()} disabled={favorite.isPending}><Star size={15} fill={repo.favorite ? 'currentColor' : 'none'} />{repo.favorite ? 'Favorited' : 'Favorite'}</button>
-          <a className="button button-primary" href={repo.html_url} target="_blank" rel="noreferrer">Open on GitHub <ArrowUpRight size={15} /></a>
+          {repo.html_url&&<a className="button button-primary" href={repo.html_url} target="_blank" rel="noreferrer">Open on GitHub <ArrowUpRight size={15} /></a>}
           {collections.data?.length ? <label className="select-button"><span>Add to collection</span><select aria-label="Add repository to a collection" defaultValue="" onChange={(event) => { if (event.target.value) addCollection.mutate(event.target.value); event.target.value = '' }}><option value="">Choose…</option>{collections.data.map((collection) => <option value={collection.id} key={collection.id}>{collection.name}</option>)}</select></label> : <Link className="button button-quiet" to="/app/collections">Create a collection</Link>}
         </div>
       </div>
@@ -79,10 +79,10 @@ export function RepositoryDetailPage() {
             <DetailValue label="License" value={repo.license_name || 'Not reported by GitHub'} />
             <DetailValue label="Watchers" value={formatNumber(repo.watchers_count)} />
           </div>
-          <div className="detail-link-row">
+          {repo.clone_url&&<div className="detail-link-row">
             <button className="text-action" onClick={() => copyValue(repo.clone_url, 'HTTPS clone URL')}><Copy size={14} />Copy HTTPS clone URL</button>
             <button className="text-action" onClick={() => copyValue(repo.ssh_url, 'SSH clone URL')}><Copy size={14} />Copy SSH clone URL</button>
-          </div>
+          </div>}
         </Panel>
         <Panel className="detail-meta-panel">
           <SectionTitle title="Topics" description="Tags attached to this repository" />
@@ -90,7 +90,7 @@ export function RepositoryDetailPage() {
           {repo.homepage && <a className="homepage-link" href={repo.homepage} target="_blank" rel="noreferrer">{repo.homepage.replace(/^https?:\/\//, '')}<ExternalLink size={13} /></a>}
         </Panel>
       </div>
-      <RepositoryWorkbench key={repo.full_name} owner={repo.owner_login} name={repo.name}/>
+      <RepositoryWorkbench sample={!repo.html_url} key={repo.full_name} owner={repo.owner_login} name={repo.name}/>
     </motion.div>
   )
 }

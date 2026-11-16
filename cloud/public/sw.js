@@ -1,4 +1,4 @@
-const cacheName = 'devpulse-web-shell-031'
+const cacheName = 'devpulse-web-shell-040'
 const shell = ['/', '/app.css', '/app.js', '/app.webmanifest', '/icon-192.png', '/icon-512.png']
 self.addEventListener('install', event => event.waitUntil(caches.open(cacheName).then(cache=>cache.addAll(shell))))
 self.addEventListener('activate', event => event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('devpulse-web-shell-') && k!==cacheName).map(k=>caches.delete(k))))))

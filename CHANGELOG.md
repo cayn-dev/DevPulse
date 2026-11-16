@@ -1,5 +1,11 @@
 # Releases
 
+## 0.4.0
+
+- Tema OLED e nuova dashboard progetti, con animazioni e riduzione del movimento.
+- Workspace personale nel browser con file, task, workflow, importazione GitHub e chat gestita.
+- Collegamento Vercel dal browser con sessione cifrata e conferma dei deployment.
+
 ## 0.3.1
 
 - Guide guidate per Codex, Claude e Cursor con verifica del runtime e apertura della chat.

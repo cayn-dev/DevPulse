@@ -6,16 +6,17 @@
   "redirects": [
     {
       "source": "/chat",
-      "destination": "https://devpulse-ai-cayn176.vercel.app/",
+      "destination": "/app/assistant",
       "permanent": false
     },
     {
       "source": "/download",
-      "destination": "https://github.com/cayn176/DevPulse/releases/latest",
+      "destination": "https://github.com/cayn-dev/DevPulse/releases/latest",
       "permanent": false
     }
   ],
   "rewrites": [
+    {"source":"/api/hosted-chat","destination":"https://devpulse-ai-cayn176.vercel.app/api/chat"},
     {
       "source": "/app",
       "destination": "/index.html"

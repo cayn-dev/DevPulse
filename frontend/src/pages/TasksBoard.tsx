@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useSearchParams } from 'react-router-dom'
 import { LayoutGrid, List, Plus, Search, Trash2 } from 'lucide-react'
 import { Button, Dialog, Input, PageHeading } from '../components/Primitives'
 import { automation, type Task, type TaskValues, type TaskStatus, type TaskPriority } from '../lib/automation'
@@ -33,6 +34,8 @@ export function TasksPage(){
   const tasks=useQuery({queryKey:['local-work','tasks'],queryFn:automation.tasks})
   const projectList=useQuery({queryKey:['local-projects'],queryFn:()=>projects.list()})
   const [view,setView]=useState<'board'|'list'>('board'),[selected,setSelected]=useState<{values:TaskValues;id?:string}|null>(null)
+  const [params,setParams]=useSearchParams()
+  useEffect(()=>{if(params.get('create')==='1'){setSelected({values:newTask('todo')});setParams({}, {replace:true})}},[params,setParams])
   const [tab,setTab]=useState<string>('all'),[priority,setPriority]=useState(''),[project,setProject]=useState(''),[search,setSearch]=useState('')
   const rows=tasks.data||[],list=projectList.data||[]
   const matches=rows.filter(r=>(tab==='all'||tab===r.status)&&(!priority||r.priority===priority)&&(!project||r.project_id===project)&&(r.text+' '+r.description).toLowerCase().includes(search.toLowerCase()))
