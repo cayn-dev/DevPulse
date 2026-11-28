@@ -1,0 +1,60 @@
+# DevPulse 0.5.0 — consegna e verifiche
+
+Data: 28 novembre 2026. Repository: cayn-dev/DevPulse. Architettura mantenuta: Electron 45, React/TypeScript, FastAPI/SQLAlchemy e installer NSIS personalizzato.
+
+## Risultato
+
+L’interfaccia usa nero OLED, bianco e grigi neutri. Vetro e riflessi sono concentrati su navigazione e ripresa del progetto; gli altri contenuti mantengono superfici semplici. Sono stati rimossi gli accenti blu/viola, incluso il selettore del colore. Il tema chiaro resta disponibile e neutro. Il codice conserva l’evidenziazione della sintassi nell’editor.
+
+La home usa progetti, sessioni, connessioni, attività e deployment del workspace corrente. Navigazione, ricerca rapida, stati vuoti, errori e caricamenti restano utilizzabili anche senza integrazioni configurate. I moduli nuovi utilizzano servizi reali del processo desktop; nel browser le funzioni riservate al computer mostrano il collegamento al download.
+
+## Funzioni aggiunte o corrette
+
+| Area | Risultato | Prerequisiti o limiti |
+| --- | --- | --- |
+| Layout | Filtri e campi con selettori corretti, contenitori adattabili, tabelle con scorrimento interno, editor leggibile su pannelli stretti | Verificati alle larghezze elencate sotto |
+| Download Manager | DownloadItem isolato, byte/velocità, pausa/ripresa, annullamento, riprova, storico e apertura esplicita | Solo indirizzi HTTPS pubblici dei provider ammessi; ripresa dipende dal server |
+| Updates | Versioni e canali GitHub, note, download reale, verifica dimensione/SHA-256, ricontrollo prima dell’avvio di NSIS | Installer non firmato; avvio bloccabile da Windows; portatile aggiornato manualmente |
+| Avvio | Fasi collegate a directory, backend, sessione e interfaccia; errore con riprova | Splash non sottoposta a un collaudo visivo completo dell’eseguibile installato |
+| Account DevPulse | Identità indipendente, email/password, verifica e recupero via codice, OAuth PKCE Google/Apple, token cifrati | Progetto Supabase e provider da configurare; nessun servizio account pubblico gestito incluso |
+| GitHub | Più credenziali salvate; attivazione verificata; disconnessione conserva dati locali | Permessi e revoca remota dipendono da GitHub; operazioni live multiaccount non eseguite in questa verifica |
+| Preferenze | Impostazioni persistenti e scritture in sequenza; cartella download e percorso VS Code scelti dall’utente | Avvio automatico soggetto alle impostazioni Windows |
+| Automation | Controlli periodici reali per repository e deployment, storico e notifiche dei nuovi errori | Solo mentre DevPulse è aperto, facoltativi e disattivati inizialmente |
+| Installer | Identità grafica, percorso, collegamenti opzionali, controllo dei file in uso, disinstallazione limitata al payload | Non include rollback transazionale; installazione completa non verificabile sul PC con Application Control |
+| Release | Setup, Offline, Portable ZIP, checksum, CHANGELOG e generazione delle note con convalida degli asset | Ogni versione deve avere note nuove; nessun asset pubblicato viene sostituito |
+
+Gli agenti Codex, Claude e Cursor e gli strumenti Git/Vercel esistenti sono stati mantenuti. Le credenziali e i runtime richiesti non vengono simulati. La connessione a un account non implica sincronizzazione cloud dei file o importazione universale delle conversazioni dagli editor esterni.
+
+## Verifiche eseguite
+
+- Backend: 49 test superati. Inclusi isolamento delle identità, credenziali cifrate, callback PKCE monouso, disconnessione non distruttiva e migrazione Alembic dal database 0006 a 0007. Il test di migrazione mantiene utente, credenziale, registrazione del progetto e file README.
+- Desktop: 10 test superati. Controlli IPC/URL, preferenze persistenti e concorrenti, ciclo dei download, selezione delle release, blocco per checksum errato e comportamento dei controlli periodici.
+- Web: 3 test superati per file con conflitti di scrittura, repository e raccolte, sessioni cifrate Vercel e controllo origine.
+- TypeScript e build native/web completate. Il controllo statico non segnala errori; rimangono avvisi nel codice preesistente. La build avverte della dimensione del pacchetto dell’editor Monaco.
+- Layout: 38 route a 320, 390, 760, 981, 1152 e 1440 px nel workspace di esempio scuro; 38 route a 390 e 1152 px nel workspace personale chiaro. Nessun caricamento fallito, sovrapposizione rilevata o scorrimento orizzontale dell’intera pagina nei report finali. Tabelle e tab possono scorrere internamente.
+- Palette: controllo dei colori effettivamente applicati alle 38 pagine, escluso il contenuto dell’editor; nessun accento cromatico rimasto nei contenuti verificati.
+- Browser con contesto isolato: creazione progetto, creazione e modifica file, salvataggio e ricaricamento; creazione task e cambio stato persistente; creazione workflow, anteprima, esecuzione e task risultante; ricerca rapida e ricaricamento della route.
+- Runtime Electron avviato dai sorgenti: 24 schermate, API locale autenticata, creazione progetto ed editor; salvataggio preferenze, rifiuto URL non sicuro, controllo GitHub Releases e download reale del file pubblico di checksum.
+- Produzione Vercel: otto route a 390 e 1152 px, aperte senza sessione di gestione Vercel; interfaccia caricata senza errori. Preview: https://devpulse-workspace-cayn176.vercel.app/.
+
+## Verifiche bloccate o non eseguite
+
+Windows Application Control ha impedito di avviare sia DevPulse.exe confezionato sia l’installer offline. È stato tentato un avvio isolato dell’installer con /TESTINSTALL e destinazione dedicata: il sistema lo ha rifiutato prima dell’installazione. Nessun criterio di sicurezza è stato aggirato. Il funzionamento del runtime dai sorgenti non equivale al collaudo del pacchetto installato.
+
+Restano da verificare su un ambiente autorizzato: installazione pulita, avvio dopo installazione, sostituzione della versione precedente, installazione tramite updater, disinstallazione e mantenimento del profilo dopo questi passaggi. Servono firma Authenticode attendibile e verifica della reputazione/distribuzione Windows; il semplice checksum non elimina gli avvisi del sistema.
+
+Non sono stati eseguiti login live Google/Apple, invio email e recupero password con un servizio Supabase reale. Non sono state effettuate nuove inferenze a pagamento, conversazioni con ogni agente o modifiche live su repository/deployment esterni. La quota del servizio AI gestito deve essere disponibile; un errore di quota non può essere risolto dal tema o dal frontend.
+
+## Sicurezza e dati
+
+Nessuna chiave API privata è pubblicata nel frontend o negli installer. Le nuove credenziali utente rimangono nel backend locale, cifrate con protezione del sistema operativo. La chiave del servizio AI gestito appartiene all’ambiente server del gestore. Una chiave precedentemente condivisa in chat deve essere revocata e sostituita direttamente nel servizio: non viene riprodotta in questa consegna.
+
+Le migrazioni sono additive. La disconnessione GitHub e il logout DevPulse non eliminano progetti, task o conversazioni. Browser e desktop conservano i dati separatamente sul dispositivo; la release non promette sincronizzazione dei file tra dispositivi.
+
+## Documentazione
+
+- [Storico versioni](../CHANGELOG.md)
+- [Account e OAuth](ACCOUNTS.md)
+- [Build, installer, aggiornamenti e note obbligatorie](RELEASES.md)
+- [Provider AI](AI_INTEGRATIONS.md)
+- [Sicurezza](SECURITY.md)

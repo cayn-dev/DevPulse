@@ -2,9 +2,9 @@
 
 # DevPulse
 
-**Un workspace desktop per lavorare con progetti locali, agenti AI, GitHub e deployment.** DevPulse 0.4.0 è disponibile per Windows x64. Il backend gira sul PC e conserva le credenziali dei provider cifrate. Puoi iniziare con una cartella locale senza configurare un account.
+**Un workspace desktop per lavorare con progetti locali, agenti AI, GitHub e deployment.** DevPulse 0.5.0 è disponibile per Windows x64. Il backend gira sul PC e conserva le credenziali dei provider cifrate. Puoi iniziare con una cartella locale senza configurare un account.
 
-[Scarica l’installer Windows](https://github.com/cayn-dev/DevPulse/releases/download/v0.4.0/DevPulse-Setup-0.4.0-x64.exe) · [Pacchetto offline](https://github.com/cayn-dev/DevPulse/releases/download/v0.4.0/DevPulse-Offline-0.4.0-x64.exe) · [Versione portatile ZIP](https://github.com/cayn-dev/DevPulse/releases/download/v0.4.0/DevPulse-Portable-0.4.0-x64.zip) · [Release e checksum](https://github.com/cayn-dev/DevPulse/releases/tag/v0.4.0) · [Workspace pubblico su Vercel](https://devpulse-workspace-cayn176.vercel.app)
+[Scarica l’installer Windows](https://github.com/cayn-dev/DevPulse/releases/download/v0.5.0/DevPulse-Setup-0.5.0-x64.exe) · [Pacchetto offline](https://github.com/cayn-dev/DevPulse/releases/download/v0.5.0/DevPulse-Offline-0.5.0-x64.exe) · [Versione portatile ZIP](https://github.com/cayn-dev/DevPulse/releases/download/v0.5.0/DevPulse-Portable-0.5.0-x64.zip) · [Release e checksum](https://github.com/cayn-dev/DevPulse/releases/tag/v0.5.0) · [Workspace pubblico su Vercel](https://devpulse-workspace-cayn176.vercel.app)
 
 ## Usare DevPulse dal browser
 
@@ -12,13 +12,28 @@ Apri [DevPulse AI Web](https://devpulse-ai-cayn176.vercel.app/) per la chat. Dal
 
 ## Installazione
 
-1. Scarica **DevPulse-Setup-0.4.0-x64.exe** dalla release e aprilo.
-2. Il programma scarica da GitHub il pacchetto della versione 0.4.0 e controlla il suo hash SHA-512. In caso di errore interrompe l’installazione.
+1. Scarica **DevPulse-Setup-0.5.0-x64.exe** dalla release e aprilo.
+2. Il programma scarica da GitHub il pacchetto della versione 0.5.0 e controlla il suo hash SHA-512. In caso di errore interrompe l’installazione.
 3. Si apre la procedura di installazione per il tuo utente Windows. Scegli la cartella di destinazione, completa l’installazione e avvia DevPulse dal menu Start.
-4. Per installare senza Internet, copia sul PC **DevPulse-Offline-0.4.0-x64.exe** ed eseguilo direttamente. I due percorsi installano la stessa applicazione.
-5. Per usare la versione portatile, estrai interamente **DevPulse-Portable-0.4.0-x64.zip** in una cartella dell’utente e apri **DevPulse.exe** nella cartella estratta. Il profilo e i progetti seguono le stesse regole della versione installata.
+4. Per installare senza Internet, copia sul PC **DevPulse-Offline-0.5.0-x64.exe** ed eseguilo direttamente. I due percorsi installano la stessa applicazione.
+5. Per usare la versione portatile, estrai interamente **DevPulse-Portable-0.5.0-x64.zip** in una cartella dell’utente e apri **DevPulse.exe** nella cartella estratta. Il profilo e i progetti seguono le stesse regole della versione installata.
 
-Gli eseguibili di questa release sono privi di firma Authenticode. Un criterio aziendale o Windows Application Control può impedire l’esecuzione di file senza un editore attendibile. Per verificare il download con PowerShell usa `Get-FileHash .\DevPulse-Setup-0.4.0-x64.exe -Algorithm SHA256` e confronta il risultato con `SHA256SUMS.txt` allegato alla release.
+Gli eseguibili di questa release sono privi di firma Authenticode. Un criterio aziendale o Windows Application Control può impedire l’esecuzione di file senza un editore attendibile. Per verificare il download con PowerShell usa `Get-FileHash .\DevPulse-Setup-0.5.0-x64.exe -Algorithm SHA256` e confronta il risultato con `SHA256SUMS.txt` allegato alla release.
+
+## Novità 0.5.0
+
+Interfaccia nera e bianca con vetro discreto, contrasto neutro e una home dedicata a progetti, sessioni e connessioni. Corrette le barre di ricerca, i filtri, le percentuali nei grafici e i pulsanti dell’editor su pannelli stretti.
+
+- Avvio con fasi legate all’inizializzazione reale e possibilità di riprovare dopo un errore.
+- Download Manager con avanzamento reale, pausa/ripresa quando supportate, annullamento, storico, riprova e apertura esplicita.
+- Controllo aggiornamenti all’avvio o manuale, note di rilascio, download e verifica SHA-256, installazione tramite lo stesso NSIS usato dalla release.
+- Account DevPulse separato da GitHub, tramite Supabase Auth configurabile: email, verifica, recupero password, Google e Apple con provider abilitati. Password mai conservate; token cifrati nel backend.
+- Più collegamenti GitHub per workspace. Cambiare o scollegare un account conserva progetti, task, conversazioni e dati locali.
+- Controlli periodici facoltativi per repository e deployment, storico degli esiti e notifiche Windows. Funzionano solamente con DevPulse aperto.
+- Ricerca di VS Code in PATH, registro e installazioni Windows; selezione manuale nelle preferenze.
+- Installer NSIS personalizzato, percorso selezionabile, collegamento desktop facoltativo e conservazione del profilo.
+
+[Storico delle versioni](CHANGELOG.md) · [Configurare gli account](docs/ACCOUNTS.md) · [Aggiornamenti e pubblicazione](docs/RELEASES.md) · [Stato e verifiche della consegna](docs/OVERHAUL.md)
 
 ## Il workspace
 
@@ -30,9 +45,9 @@ Gli eseguibili di questa release sono privi di firma Authenticode. Un criterio a
 | Git e repository | Controllare modifiche, commit e branch, isolare progetti in worktree e consultare pull request, issue e GitHub Actions. |
 | Tasks e Automation | Organizzare il lavoro per stato, priorità, scadenza e progetto, leggere lo storico e avviare workflow locali con conferma. |
 | Deployment | Collegare Vercel per consultare build, log e metadati degli ambienti e confermare deploy o redeploy. |
-| Interfaccia | Usare la ricerca rapida con Ctrl+K, comprimere la sidebar e scegliere tema chiaro, scuro o di sistema, accento, densità e movimento. |
+| Interfaccia | Usare la ricerca rapida con Ctrl+K, comprimere la sidebar e scegliere tema chiaro, scuro o di sistema, densità e movimento. |
 
-La preview nel browser contiene un workspace di esempio isolato. Mostra le schermate e permette di provare operazioni locali nel browser. L’app desktop usa i file, i runtime e i permessi concessi dall’utente.
+La preview apre il workspace personale del browser; dal selettore puoi aprire anche un workspace di esempio isolato. Mostra le schermate e permette di provare operazioni locali nel browser. L’app desktop usa i file, i runtime e i permessi concessi dall’utente.
 
 ## Primo messaggio e agenti
 

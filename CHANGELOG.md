@@ -1,23 +1,80 @@
-# Releases
+# DevPulse — storico delle versioni
 
-## 0.4.0
+Le versioni pubblicate sono immutabili. Ogni nuova release include note, installer online, installer offline, archivio portatile e checksum della stessa build. I prerequisiti esterni e le verifiche non completate sono indicati esplicitamente.
 
-- Tema OLED e nuova dashboard progetti, con animazioni e riduzione del movimento.
-- Workspace personale nel browser con file, task, workflow, importazione GitHub e chat gestita.
-- Collegamento Vercel dal browser con sessione cifrata e conferma dei deployment.
+## [0.5.0] — 2026-11-28
 
-## 0.3.1
+### Novità
+
+- Interfaccia OLED nera, scritte bianche e grigi neutri. Vetro discreto nella navigazione e nella scheda di ripresa del lavoro; nessun accento blu o viola nell’interfaccia.
+- Home dedicata a progetti, sessioni recenti, connessioni e attività, con stati vuoti utilizzabili.
+- Download Manager desktop: avanzamento e velocità reali, pausa/ripresa quando supportate, annullamento, riprova, storico e apertura esplicita dei file.
+- Sezione Updates con canali Stable/Beta, note della release, verifica dimensione e SHA-256, conferma dell’installazione sul percorso esistente.
+- Avvio con stato dell’inizializzazione reale, gestione errori e possibilità di riprovare.
+- Account DevPulse separato da GitHub tramite Supabase Auth configurabile; email, verifica, recupero password e Google/Apple quando abilitati nel provider.
+- Più collegamenti GitHub salvati nel workspace, con cambio dell’account attivo e credenziali cifrate nel backend.
+- Controlli periodici facoltativi di repository e deployment mentre l’app è aperta; storico e notifiche dei nuovi errori di build.
+- Preferenze desktop persistenti, scelta della cartella download, ricerca e selezione di Visual Studio Code.
+- Installer con identità visiva aggiornata, percorso selezionabile e collegamento desktop facoltativo.
+
+### Correzioni
+
+- Barre di ricerca, filtri, card, schede e pannelli dell’editor adattati agli schermi stretti.
+- Percentuali dei grafici arrotondate e palette dei grafici uniforme.
+- Scollegare GitHub conserva progetti, conversazioni, attività e profilo locale.
+- Stati chiari e collegamenti di ritorno per repository o sessioni non più disponibili.
+- Cambi rapidi alle preferenze salvati in sequenza senza perdere le impostazioni precedenti.
+- Caricamento delle sezioni all’interno della struttura dell’app, senza far scomparire la navigazione.
+
+### Verifiche
+
+- 49 test backend, inclusa migrazione dal database precedente con conservazione di profilo e progetto.
+- 10 test desktop per sicurezza, preferenze, download, aggiornamenti e controlli periodici.
+- 3 test per file e repository nel browser e sessione Vercel.
+- 38 schermate a 6 larghezze in tema scuro e a 2 larghezze in tema chiaro; nessuna sovrapposizione rilevata nelle pagine verificate.
+- Progetto, creazione/modifica/salvataggio file, ricaricamento, task, esecuzione workflow e ricerca rapida provati nel browser.
+- 24 schermate nel runtime Electron avviato dai sorgenti, API autenticata, editor, controllo reale delle release e download pubblico reale.
+- Preview Vercel pubblicata e verificata su desktop e mobile.
+
+### Limiti e configurazione
+
+- Gli eseguibili non sono firmati Authenticode. Windows Application Control su questo PC ha impedito di avviare applicazione e installer confezionati: installazione, aggiornamento e disinstallazione completi non sono certificati da questa verifica. Non è stato disattivato alcun controllo Windows.
+- Per email, Google e Apple serve configurare un progetto Supabase e i provider. La release non fornisce un servizio account pubblico già attivo e non sincronizza i file nel cloud.
+- Gli agenti richiedono runtime e credenziali propri. Non sono state verificate conversazioni live con tutti i provider né operazioni di scrittura reali su GitHub/Vercel durante questo rilascio.
+- L’AI gestita richiede quota e fatturazione del servizio attive; le chiavi rimangono nel backend. Nessuna chiave privata è inclusa nei download.
+- L’aggiornamento usa l’installer NSIS e conserva il profilo; non include rollback transazionale dei file. Le copie portatili si aggiornano manualmente.
+
+[Preview web](https://devpulse-workspace-cayn176.vercel.app/) · [Dettaglio delle verifiche](https://github.com/cayn-dev/DevPulse/blob/v0.5.0/docs/OVERHAUL.md)
+
+## [0.4.0] — 2026-11-16
+
+### Novità
+
+- Dashboard OLED, interazioni animate e rispetto della riduzione del movimento.
+- Workspace web con creazione progetti, importazione e download file, workflow, consultazione GitHub e collegamento Vercel.
+- Download Windows: installer online, pacchetto offline, ZIP portatile e checksum.
+
+### Limiti
+
+- Eseguibili senza firma Authenticode; CLI degli agenti e Git locale disponibili tramite desktop configurato.
+
+Questa voce riporta le note già pubblicate, senza attribuire a questa versione le verifiche effettuate per 0.5.0.
+
+[Release originale](https://github.com/cayn-dev/DevPulse/releases/tag/v0.4.0)
+
+
+## [0.3.1]
 
 - Guide guidate per Codex, Claude e Cursor con verifica del runtime e apertura della chat.
 - DevPulse AI gestito dal server con accesso GitHub e limiti di utilizzo.
 - Preparazione delle versioni firmate e dei pacchetti per Microsoft Store.
 
-## 0.3.0 — Pulse Relay
+## [0.3.0] — Pulse Relay
 
 Introduces a geometric DevPulse mark, graphite and paper themes, persistent system theme selection, teal and steel accents, responsive layouts and keyboard focus handling for dialogs. The overview includes workspace signals. Tasks now carry due dates, labels and a local change history. Projects have an inspector for metadata, associated sessions and tasks. The activity ledger combines project, agent, workflow, task and deployment events.
 
 The Windows release includes a small internet installer and a standalone offline installer. The bootstrap downloads the exact release package and checks its SHA-512 digest. The desktop API uses the official Windows Python executable.
 
-## 0.2.0
+## [0.2.0]
 
 Introduced the local desktop workspace, native coding-agent adapters, project editor, Git operations, GitHub repository assistant, tasks and workflows, deploy management and browser preview.

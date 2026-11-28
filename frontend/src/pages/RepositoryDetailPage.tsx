@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, ArrowUpRight, Copy, ExternalLink, GitBranch, GitFork, Globe2, LockKeyhole, Package, Star, Tag } from 'lucide-react'
 import { motion } from 'motion/react'
 import { Link, useParams } from 'react-router-dom'
-import { EmptyPanel, ErrorPanel, LoadingPanel, Panel, SectionTitle } from '../components/Primitives'
+import { EmptyPanel, ErrorPanel, LoadingPanel, PageHeading, Panel, SectionTitle } from '../components/Primitives'
 import { RepositoryWorkbench } from '../components/RepositoryWorkbench'
 import { useToast } from '../components/Toast'
 import { api } from '../lib/api'
@@ -32,7 +32,7 @@ export function RepositoryDetailPage() {
   })
 
   if (repository.isPending) return <div className="page-stack"><LoadingPanel label="Loading repository details" /></div>
-  if (repository.isError) return <div className="page-stack"><Link className="back-link" to="/app/repositories"><ArrowLeft size={15} />Back to repositories</Link><ErrorPanel detail={repository.error.message} onRetry={() => void repository.refetch()} /></div>
+  if (repository.isError) return <div className="page-stack"><Link className="back-link" to="/app/repositories"><ArrowLeft size={15} />Back to repositories</Link><PageHeading title="Repository unavailable" description="Check the repository address and the connected GitHub account." /><ErrorPanel detail={repository.error.message} onRetry={() => void repository.refetch()} /></div>
   const repo = repository.data
 
   const copyValue = async (value: string, label: string) => {

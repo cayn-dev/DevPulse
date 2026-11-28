@@ -19,13 +19,13 @@ async function smoke(window, origin, desktopSession) {
     return reply.json();
   };
   if ((await get('/api/me')).login !== 'local') throw new Error('Isolated desktop session unavailable.');
-  for (const route of ['/api/runtime/providers','/api/local-work/workflows','/api/local-work/tasks','/api/projects','/api/vercel/status']) await get(route);
+  for (const route of ['/api/runtime/providers','/api/local-work/workflows','/api/local-work/tasks','/api/projects','/api/vercel/status','/api/account','/api/github/accounts']) await get(route);
   const denied = await fetch(origin + '/api/runtime/providers');
   if (denied.status !== 401) throw new Error('Expected authenticated runtime routes.');
   const projectReply = await fetch(origin + '/api/projects', {method:'POST', headers, body:JSON.stringify({name:'SmokeProject', description:'Isolated installer verification', action:'create', confirm:true})});
   if (!projectReply.ok) throw new Error('Test project creation returned '+projectReply.status+' '+(await projectReply.text()).slice(0,200));
   const project = await projectReply.json();
-  const routes = ['','agents','conversations','models','sessions','projects','code?project='+project.id,'git?project='+project.id,'assistant','automation','tasks','deployments','deployment-history','environments','integrations','connected-apps','guides','settings','security','help'];
+  const routes = ['','agents','conversations','models','sessions','projects','code?project='+project.id,'git?project='+project.id,'assistant','automation','tasks','deployments','deployment-history','environments','integrations','connected-apps','guides','settings','security','help','account','downloads','updates','desktop-settings'];
   for (const route of routes) {
     process.stdout.write('Checking ' + (route.split('?')[0] || 'overview') + '\n');
     const deadline = new Promise((_, reject)=>{const timeout=setTimeout(()=>reject(new Error('Navigation timed out: '+route)), 20000); timeout.unref()});
@@ -36,11 +36,24 @@ async function smoke(window, origin, desktopSession) {
       await window.webContents.executeJavaScript('[...document.querySelectorAll("button")].find(b=>b.textContent.includes("README.md")).click()');
       await until(window,'!!document.querySelector(".monaco-editor")','Monaco editor');
     }
-    if (route === 'integrations' && process.env.DEVPULSE_SMOKE_CAPTURE) {
-      await until(window,'document.querySelector("main").innerText.includes("Vercel")','integration cards');
+    if (['','integrations','downloads','account','desktop-settings'].includes(route) && process.env.DEVPULSE_SMOKE_CAPTURE) {
+      if(route==='integrations')await until(window,'document.querySelector("main").innerText.includes("Vercel")','integration cards');
       const bitmap = await window.webContents.capturePage();
-      await fs.writeFile(path.resolve(process.env.DEVPULSE_SMOKE_CAPTURE), bitmap.toPNG());
+      await fs.writeFile(path.resolve(process.env.DEVPULSE_SMOKE_CAPTURE.replace('.png','-'+(route||'home')+'.png')), bitmap.toPNG());
     }
+  }
+  const settings=await window.webContents.executeJavaScript('window.devpulse.saveSettings({updateChannel:"beta",notifications:false})');
+  if(settings.updateChannel!=='beta'||settings.notifications!==false)throw Error('Desktop preferences did not save');
+  await window.webContents.executeJavaScript('window.devpulse.saveSettings({updateChannel:"stable"})');
+  const account=await get('/api/account');
+  if(account.account||account.configured)throw Error('Isolated account should start disconnected');
+  const rejected=await window.webContents.executeJavaScript('window.devpulse.startDownload("file:///C:/Windows/win.ini").then(()=>false,()=>true)');
+  if(!rejected)throw Error('Unsafe download address accepted');
+  if(process.env.DEVPULSE_SMOKE_NETWORK==='true'){
+    const state=await window.webContents.executeJavaScript('window.devpulse.checkUpdate()');
+    if(state.status!=='current'&&state.status!=='available')throw Error('Release check failed: '+state.error);
+    await window.webContents.executeJavaScript('window.devpulse.startDownload("https://github.com/cayn-dev/DevPulse/releases/download/v0.4.0/SHA256SUMS.txt")');
+    await until(window,'window.devpulse.downloads().then(rows=>rows.some(r=>r.state==="completed"&&r.received>0))','real public download');
   }
   process.stdout.write('DEVPULSE_DESKTOP_SMOKE_OK ' + routes.length + ' pages, authenticated API, project and editor\n');
 }

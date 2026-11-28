@@ -1,85 +1,25 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { ArrowUpRight, Check, KeyRound, RefreshCw, ShieldCheck, SunMoon, Trash2, Unplug } from 'lucide-react'
-import { AnimatePresence, motion } from 'motion/react'
-import { Link, useNavigate, useOutletContext } from 'react-router-dom'
-import { Button, Dialog, PageHeading, Panel } from '../components/Primitives'
-import { useTheme } from '../components/Theme'
-import { useToast } from '../components/Toast'
-import { api } from '../lib/api'
-import type { User } from '../lib/types'
-import { formatDate, relativeDate } from '../lib/format'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link, useOutletContext } from 'react-router-dom'
 import { useState } from 'react'
-
-export function SettingsPage() {
-  const { user } = useOutletContext<{ user: User }>()
-  const { theme, toggleTheme } = useTheme()
-  const client = useQueryClient()
-  const navigate = useNavigate()
-  const showToast = useToast()
-  const [disconnectOpen, setDisconnectOpen] = useState(false)
-  const sync = useMutation({
-    mutationFn: api.sync,
-    onSuccess: async (result) => {
-      await Promise.all([client.invalidateQueries({ queryKey: ['overview'] }), client.invalidateQueries({ queryKey: ['repositories'] }), client.invalidateQueries({ queryKey: ['me'] })])
-      showToast('Synchronized ' + result.repository_count + ' repositories')
-    },
-    onError: () => showToast('GitHub sync failed. Try again later.', 'error'),
-  })
-  const disconnect = useMutation({
-    mutationFn: api.disconnect,
-    onSuccess: async (result) => {
-      await client.clear()
-      showToast(result.github_revocation_failed ? 'Local data was removed. Review GitHub Settings → Applications or Personal access tokens to revoke the saved credential.' : 'GitHub disconnected and local account data removed.')
-      navigate('/', { replace: true })
-    },
-    onError: () => showToast('Could not disconnect this account. Try again.', 'error'),
-  })
-
-  return (
-    <motion.div className="page-stack" initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }}>
-      <PageHeading eyebrow="WORKSPACE PREFERENCES" title="Settings" description="Manage your DevPulse workspace and GitHub connection." />
-      <nav className="settings-sections" aria-label="Settings sections">{[['Appearance','appearance'],['Agents','agents'],['AI providers','providers'],['Models','models'],['Connections','integrations'],['Security','security'],['Help','help'],['About','about']].map(([name,path])=><Link key={path} to={'/app/'+path}>{name} →</Link>)}</nav>
-      <Panel className="settings-panel">
-        <div className="settings-section-heading"><span className="settings-icon"><SunMoon size={17} /></span><div><h2>Appearance</h2><p>Choose the theme for this browser.</p></div></div>
-        <div className="settings-row">
-          <div><strong>Color theme</strong><small>Your selection is saved on this device.</small></div>
-          <div className="theme-choice-group" role="group" aria-label="Color theme">
-            <button className={theme === 'dark' ? 'is-selected' : ''} onClick={() => theme !== 'dark' && toggleTheme()} aria-pressed={theme === 'dark'}>Dark</button>
-            <button className={theme === 'light' ? 'is-selected' : ''} onClick={() => theme !== 'light' && toggleTheme()} aria-pressed={theme === 'light'}>Light</button>
-          </div>
-        </div>
-      </Panel>
-      <Panel className="settings-panel">
-        <div className="settings-section-heading"><span className="settings-icon"><KeyRound size={17} /></span><div><h2>GitHub connection</h2><p>Public profile and repository data currently connected to DevPulse.</p></div></div>
-        <div className="connected-account-row">
-          {user.avatar_url ? <img className="avatar settings-avatar" src={user.avatar_url} alt="" /> : <span className="avatar settings-avatar avatar-fallback">{user.login.slice(0, 1).toUpperCase()}</span>}
-          <div><strong>{user.name || user.login}</strong><small><a href={'https://github.com/' + user.login} target="_blank" rel="noreferrer">@{user.login} <ArrowUpRight size={12} /></a></small></div>
-          <span className="connected-pill"><i />Connected</span>
-        </div>
-        <div className="settings-row">
-          <div><strong>Access granted</strong><small>OAuth reads your profile. Personal tokens use the repository permissions selected on GitHub.</small></div>
-          <code className="scope-chip">{user.scopes.length ? user.scopes.join(', ') : 'public access'}</code>
-        </div>
-        <div className="settings-row">
-          <div><strong>Repositories in this workspace</strong><small>Repositories accessible with your GitHub permissions</small></div>
-          <span className="settings-value">{user.repository_count}</span>
-        </div>
-        <div className="settings-row">
-          <div><strong>Last synchronization</strong><small>{user.synced_at ? formatDate(user.synced_at) + ' · ' + relativeDate(user.synced_at) : 'No successful synchronization yet'}</small></div>
-          <Button size="small" variant="secondary" icon={<RefreshCw size={14} />} loading={sync.isPending} onClick={() => sync.mutate()}>Sync now</Button>
-        </div>
-        <div className="permission-callout"><ShieldCheck size={15} /><span>DevPulse synchronizes public and private repositories permitted by your GitHub connection. To change access, update the token permissions and sync again.</span></div>
-      </Panel>
-      <Panel className="settings-panel settings-danger-panel">
-        <div className="settings-section-heading"><span className="settings-icon settings-danger-icon"><Unplug size={17} /></span><div><h2>Disconnect GitHub</h2><p>Remove the connected account and all locally stored DevPulse data.</p></div></div>
-        <div className="settings-danger-row"><p>This removes your profile, synchronized repository cache, favorites, collections, sessions, AI conversations, provider keys, and encrypted GitHub token from DevPulse. Your repositories on GitHub are not changed.</p><Button variant="danger" icon={<Trash2 size={14} />} onClick={() => setDisconnectOpen(true)}>Disconnect and delete data</Button></div>
-      </Panel>
-      <p className="settings-footnote"><Check size={14} />GitHub credentials are handled by the DevPulse server, not stored in browser local storage.</p>
-      <AnimatePresence>
-        {disconnectOpen && <Dialog title="Disconnect GitHub and delete your data?" description="This removes the DevPulse account and local workspace records. Your GitHub repositories will remain unchanged." onClose={() => setDisconnectOpen(false)} footer={<><Button variant="quiet" onClick={() => setDisconnectOpen(false)}>Keep account</Button><Button variant="danger" loading={disconnect.isPending} onClick={() => disconnect.mutate()}>Disconnect and delete</Button></>}>
-          <p className="dialog-body-copy">DevPulse will also ask GitHub to revoke its authorization. If GitHub does not confirm revocation, you can remove the app from GitHub Settings → Applications.</p>
-        </Dialog>}
-      </AnimatePresence>
-    </motion.div>
-  )
+import { GitBranch, Plus, RefreshCw, Unplug } from 'lucide-react'
+import { Button, Dialog, PageHeading } from '../components/Primitives'
+import { api, request } from '../lib/api'
+import { useTheme } from '../components/Theme'
+import type { User } from '../lib/types'
+import { relativeDate } from '../lib/format'
+type GitHubAccount={id:string;login:string;active:boolean}
+export function SettingsPage(){
+ const {user}=useOutletContext<{user:User}>(),cache=useQueryClient(),{preference,setPreference}=useTheme()
+ const accounts=useQuery({queryKey:['github-accounts'],queryFn:()=>request<GitHubAccount[]>('/api/github/accounts'),retry:false})
+ const [removing,setRemoving]=useState<GitHubAccount|null>(null),[notice,setNotice]=useState('')
+ const operation=useMutation({mutationFn:async({id,action}:{id:string;action:'activate'|'disconnect'})=>request('/api/github/accounts/'+id+(action==='activate'?'/activate':''),{method:action==='activate'?'POST':'DELETE'}),onSuccess:async()=>{setRemoving(null);await cache.invalidateQueries()}})
+ const sync=useMutation({mutationFn:api.sync,onSuccess:async r=>{setNotice('Synchronized '+r.repository_count+' repositories.');await cache.invalidateQueries()}})
+ return <div className="page-stack"><PageHeading title="Settings" description="Your workspace, accounts and connected tools."/><nav className="settings-sections">{[['DevPulse account','account'],['Appearance','appearance'],['Desktop preferences','desktop-settings'],['AI agents','agents'],['Integrations','integrations'],['Downloads','downloads'],['Updates','updates'],['Security','security']].map(([label,path])=><Link to={'/app/'+path} key={path}>{label} →</Link>)}</nav>
+ <section className="center-section"><h2>Appearance</h2><div className="preference-row"><div><strong>Color theme</strong><small>Saved on this device.</small></div><select aria-label="Color theme" value={preference} onChange={e=>setPreference(e.target.value as typeof preference)}><option value="dark">Dark glass</option><option value="light">Light glass</option><option value="system">Follow system</option></select></div><Link to="/app/appearance">Accent, motion and transparency →</Link></section>
+ <section className="center-section"><div className="spread"><h2>GitHub accounts</h2><Link className="button" to="/connect"><Plus size={14}/>Connect account</Link></div><p>Choose the account used for repository requests. Connecting or removing an account keeps your projects, tasks and DevPulse identity.</p>
+ {accounts.data?.map(a=><div className="preference-row" key={a.id}><GitBranch size={20}/><div><strong>@{a.login}</strong><small>{a.active?'Active connection':'Saved connection'}</small></div><div className="quick-links">{!a.active&&<Button loading={operation.isPending} onClick={()=>operation.mutate({id:a.id,action:'activate'})}>Use account</Button>}<Button disabled={operation.isPending} onClick={()=>setRemoving(a)}><Unplug size={14}/>Disconnect</Button></div></div>)}
+ {!accounts.data?.length&&<p>{accounts.isPending?'Loading accounts…':'No GitHub account connected.'}</p>}{accounts.error&&<p className="center-error" role="alert">{accounts.error.message}</p>}
+ {user.github_connected&&<><div className="preference-row"><div><strong>Repository permissions</strong><small>Managed by the token or OAuth authorization you granted on GitHub.</small></div><code className="scope-chip">{user.scopes.join(', ')||'Public profile'}</code></div><div className="preference-row"><div><strong>{user.repository_count} repositories cached</strong><small>{user.synced_at?'Last synchronized '+relativeDate(user.synced_at):'Not synchronized yet'}</small></div><Button loading={sync.isPending} onClick={()=>sync.mutate()}><RefreshCw size={14}/>Sync now</Button></div></>}
+ {(operation.error||sync.error)&&<p className="center-error" role="alert">{(operation.error||sync.error)?.message}</p>}{notice&&<p role="status">{notice}</p>}
+ </section>{removing&&<Dialog title={'Disconnect @'+removing.login+'?'} description="Only this saved GitHub credential will be removed." onClose={()=>!operation.isPending&&setRemoving(null)} footer={<><Button disabled={operation.isPending} onClick={()=>setRemoving(null)}>Keep connected</Button><Button variant="danger" loading={operation.isPending} onClick={()=>{operation.mutate({id:removing.id,action:'disconnect'});setNotice('After disconnecting, revoke the token or OAuth grant in GitHub Settings → Applications or Personal access tokens.')}}>Disconnect GitHub</Button></>}><p>Your local projects, conversations, tasks and cached repository data are preserved. Revoke the credential in GitHub settings to end its remote access.</p></Dialog>}</div>
 }

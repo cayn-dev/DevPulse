@@ -1,3 +1,4 @@
+import { languageColor } from '../lib/palette'
 import { useQuery } from '@tanstack/react-query'
 import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { BarChart3, GitFork, Star } from 'lucide-react'
@@ -43,7 +44,7 @@ export function AnalyticsPage() {
                 </ResponsiveContainer>
                 <div className="donut-center"><strong>{overview.data.total_repositories}</strong><span>repositories</span></div>
               </div>
-              <div className="donut-legend">{languages.slice(0, 8).map((item) => <div key={item.language}><i style={{ background: languageColor(item.language) }} /><span>{item.language}</span><strong>{item.repositories}</strong><small>{item.share}%</small></div>)}</div>
+              <div className="donut-legend">{languages.slice(0, 8).map((item) => <div key={item.language}><i style={{ background: languageColor(item.language) }} /><span>{item.language}</span><strong>{item.repositories}</strong><small>{Number(item.share).toLocaleString(undefined,{maximumFractionDigits:1})}%</small></div>)}</div>
             </div>
           ) : <div className="chart-empty"><span>No primary language data is available for this account yet.</span></div>}
           <p className="chart-footnote">This counts GitHub's primary language per repository. It is not a code-size or time-spent measure.</p>
@@ -57,8 +58,8 @@ export function AnalyticsPage() {
                   <CartesianGrid stroke="var(--border-soft)" horizontal={false} />
                   <XAxis type="number" tick={{ fill: 'var(--text-muted)', fontSize: 11 }} axisLine={false} tickLine={false} />
                   <YAxis type="category" dataKey="name" width={112} tick={{ fill: 'var(--text-secondary)', fontSize: 11 }} axisLine={false} tickLine={false} />
-                  <Tooltip contentStyle={tooltipStyle} cursor={{ fill: 'rgba(154,123,255,.06)' }} />
-                  <Bar dataKey="stars" fill="#9a7bff" radius={[0, 5, 5, 0]} maxBarSize={18} />
+                  <Tooltip contentStyle={tooltipStyle} cursor={{ fill: 'rgba(128,128,128,.08)' }} />
+                  <Bar dataKey="stars" fill="var(--text-secondary)" radius={[0, 5, 5, 0]} maxBarSize={18} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -75,10 +76,7 @@ function StatMini({ icon, label, value }: { icon: React.ReactNode; label: string
   return <div className="analytics-stat"><span>{icon}</span><div><small>{label}</small><strong>{formatNumber(value)}</strong></div></div>
 }
 
-function languageColor(language: string) {
-  const colors: Record<string, string> = { TypeScript: '#5c9eff', JavaScript: '#eac54f', Python: '#58a6ff', Rust: '#e27b54', Go: '#38bdf8', HTML: '#e88157', CSS: '#a78bfa', Java: '#e68a5f', Swift: '#f16f4e', Kotlin: '#bc8cff', Ruby: '#ed6a72', PHP: '#9896e8', Vue: '#45b883' }
-  return colors[language] || '#9a7bff'
-}
+
 
 const tooltipStyle = {
   background: 'var(--surface-raised)',

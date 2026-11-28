@@ -1,3 +1,4 @@
+import { languageColor } from '../lib/palette'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowRight, GitFork, FolderGit2, RefreshCw, Star, StarHalf } from 'lucide-react'
 import { Link } from 'react-router-dom'
@@ -98,9 +99,4 @@ function MetricCard({ label, value, hint, icon, accent }: { label: string; value
       <div className="metric-hint">{hint}</div>
     </Panel>
   )
-}
-
-function languageColor(language: string) {
-  const colors: Record<string, string> = { TypeScript: '#5c9eff', JavaScript: '#eac54f', Python: '#58a6ff', Rust: '#e27b54', Go: '#38bdf8', HTML: '#e88157', CSS: '#a78bfa', Java: '#e68a5f', Swift: '#f16f4e', Kotlin: '#bc8cff', Ruby: '#ed6a72', PHP: '#9896e8', Vue: '#45b883' }
-  return colors[language] || '#9a7bff'
 }

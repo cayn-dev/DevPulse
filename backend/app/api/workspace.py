@@ -56,6 +56,7 @@ def me(user: User = Depends(current_user), db: Session = Depends(get_db)):
         repository_count=count,
         synced_at=connection.synced_at if connection else None,
         scopes=connection.scopes if connection else [],
+        github_connected=connection is not None,
     )
 
 

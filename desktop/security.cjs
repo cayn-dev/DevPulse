@@ -1,6 +1,6 @@
 const path = require('node:path');
 const fs = require('node:fs');
-const EXTERNAL_HOSTS = ['github.com', 'openai.com', 'chatgpt.com', 'claude.com', 'anthropic.com', 'cursor.com', 'vercel.com', 'vercel.app', 'visualstudio.com', 'ollama.com', 'git-scm.com', 'code.visualstudio.com'];
+const EXTERNAL_HOSTS = ['github.com', 'openai.com', 'chatgpt.com', 'claude.com', 'anthropic.com', 'cursor.com', 'vercel.com', 'vercel.app', 'visualstudio.com', 'ollama.com', 'git-scm.com', 'code.visualstudio.com', 'supabase.co', 'supabase.com'];
 
 function allowedExternal(value) {
   try {

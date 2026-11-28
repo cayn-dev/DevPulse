@@ -2,6 +2,8 @@ from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Response, Request
 import secrets
+import json
+from app.models.account import GitHubAccount
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -74,17 +76,23 @@ async def finish_token_login(body, request, response, db, scopes=None):
     github = GitHubClient(body.token.strip())
     try:
         profile = await github.profile()
-        user = db.query(User).filter_by(github_id=profile["id"]).one_or_none()
-        if user is None:
-            local = db.query(SessionRecord).filter_by(secret_hash=digest_secret(request.cookies.get("devpulse_session", ""))).one_or_none()
-            candidate = db.get(User, local.user_id) if local and local.expires_at.replace(tzinfo=timezone.utc) > datetime.now(timezone.utc) else None
-            if candidate and candidate.github_id < 0:
-                user = candidate
-                user.github_id = profile["id"]
+        existing = db.query(User).filter_by(github_id=profile["id"]).one_or_none()
+        session = db.query(SessionRecord).filter_by(secret_hash=digest_secret(request.cookies.get("devpulse_session", ""))).one_or_none()
+        candidate = db.get(User, session.user_id) if session and session.expires_at.replace(tzinfo=timezone.utc) > datetime.now(timezone.utc) else None
+        if candidate and existing and candidate.id != existing.id:
+            raise HTTPException(409, "This GitHub account belongs to a different local workspace. Sign out of that workspace before moving its connection.")
+        user = candidate or existing
         if user is None:
             user = User(github_id=profile["id"], login=profile["login"])
             db.add(user)
             db.flush()
+        previous = db.query(OAuthConnection).filter_by(user_id=user.id).one_or_none()
+        if previous and user.github_id > 0:
+            old = db.query(GitHubAccount).filter_by(user_id=user.id, github_id=user.github_id).one_or_none()
+            if old is None:
+                db.add(GitHubAccount(user_id=user.id, github_id=user.github_id, login=user.login,
+                    encrypted_token=previous.encrypted_access_token, scopes_json=json.dumps(previous.scopes)))
+        user.github_id = profile["id"]
         for key in ("login", "name", "avatar_url", "bio"):
             setattr(user, key, profile.get(key))
         connection = db.query(OAuthConnection).filter_by(user_id=user.id).one_or_none()
@@ -93,6 +101,13 @@ async def finish_token_login(body, request, response, db, scopes=None):
             db.add(connection)
         connection.encrypted_access_token = encrypt_secret(body.token.strip())
         connection.scopes = scopes if scopes is not None else ["personal-token"]
+        saved = db.query(GitHubAccount).filter_by(user_id=user.id, github_id=profile["id"]).one_or_none()
+        if saved is None:
+            saved = GitHubAccount(user_id=user.id, github_id=profile["id"])
+            db.add(saved)
+        saved.login = profile["login"]
+        saved.encrypted_token = connection.encrypted_access_token
+        saved.scopes_json = json.dumps(connection.scopes)
         secret = random_secret()
         db.add(SessionRecord(user_id=user.id, secret_hash=digest_secret(secret), expires_at=datetime.now(timezone.utc) + timedelta(days=settings.session_ttl_days)))
         db.commit()

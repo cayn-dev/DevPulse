@@ -1,0 +1,1 @@
+const {contextBridge,ipcRenderer}=require('electron');contextBridge.exposeInMainWorld('startup',Object.freeze({listen:callback=>ipcRenderer.on('devpulse:startup',(_event,data)=>callback(data)),ready:()=>ipcRenderer.send('devpulse:startup-ready'),retry:()=>ipcRenderer.send('devpulse:startup-retry'),close:()=>ipcRenderer.send('devpulse:startup-close')}));

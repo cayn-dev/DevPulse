@@ -11,7 +11,7 @@ if (bridge?.isDesktop) {
     } catch { /* Use defaults for an unreadable preference. */ }
   }
 }
-document.documentElement.dataset.accent=localStorage.getItem('dp-accent')||'iris'
+document.documentElement.dataset.accent=localStorage.getItem('dp-accent')||'steel'
 for (let i=0;i<3;i++) document.documentElement.classList.toggle('display-'+i,localStorage.getItem('dp-display-'+i)==='1')
 if (bridge?.saveAppearance) {
   let previous=''

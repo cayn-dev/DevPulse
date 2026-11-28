@@ -53,9 +53,9 @@
 .native-shell .button {min-height:32px;padding:0 11px;font-size:12px;transition:background .12s}
 .native-shell .button:hover:not(:disabled){transform:none}
 .button-secondary {background:transparent;border-color:var(--border)}
-.native-shell select,.native-shell textarea,.native-shell input:not([type=checkbox]):not([type=radio]):not([type=range]) {max-width:100%;background:var(--surface);border:1px solid var(--border);color:var(--text-primary);border-radius:5px;min-height:33px;padding:5px 9px}
+:where(.native-shell) :where(select,textarea,input:not([type=checkbox]):not([type=radio]):not([type=range])) {max-width:100%;background:var(--surface);border:1px solid var(--border);color:var(--text-primary);border-radius:5px;min-height:33px;padding:5px 9px}
 .native-shell input[type=checkbox]{accent-color:var(--accent)}
-.native-shell label{display:grid;gap:5px;font-size:12px;color:var(--text-muted)}
+:where(.native-shell) label{display:grid;gap:5px;font-size:12px;color:var(--text-muted)}
 .native-shell label.check,.check {display:flex;align-items:center;gap:8px}
 .native-shell h2,.native-shell h3 {color:var(--text-primary);letter-spacing:-.02em}
 .native-shell h2 {font-size:17px;font-weight:590}.native-shell h3{font-size:14px;font-weight:580}

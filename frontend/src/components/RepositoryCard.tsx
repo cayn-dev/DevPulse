@@ -1,3 +1,4 @@
+import { languageColor } from '../lib/palette'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowUpRight, GitFork, Star, Ellipsis, Copy, FolderPlus, LockKeyhole, Globe2 } from 'lucide-react'
 import { Link } from 'react-router-dom'
@@ -78,9 +79,4 @@ export function RepositoryCard({ repository, layout = 'grid' }: { repository: Re
       </div>
     </article>
   )
-}
-
-function languageColor(language: string) {
-  const colors: Record<string, string> = { TypeScript: '#5c9eff', JavaScript: '#eac54f', Python: '#58a6ff', Rust: '#e27b54', Go: '#38bdf8', HTML: '#e88157', CSS: '#a78bfa', Java: '#e68a5f', Vue: '#45b883' }
-  return colors[language] || '#9a7bff'
 }

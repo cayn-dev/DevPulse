@@ -7,6 +7,7 @@ export type User = {
   repository_count: number
   synced_at: string | null
   scopes: string[]
+  github_connected?: boolean
 }
 
 export type Repository = {

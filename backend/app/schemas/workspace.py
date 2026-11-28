@@ -12,6 +12,7 @@ class UserOut(BaseModel):
     repository_count: int
     synced_at: datetime | None
     scopes: list[str]
+    github_connected: bool = False
 
 
 class RepositoryOut(BaseModel):

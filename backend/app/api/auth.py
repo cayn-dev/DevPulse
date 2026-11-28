@@ -110,63 +110,11 @@ async def github_callback(
         if not access_token:
             return frontend_redirect(error="github_token_exchange_failed")
 
-        github = GitHubClient(access_token)
-        try:
-            profile = await github.profile()
-            github_id = int(profile["id"])
-            user = db.query(User).filter(User.github_id == github_id).one_or_none()
-            if user is None:
-                record = db.query(SessionRecord).filter_by(secret_hash=digest_secret(request.cookies.get("devpulse_session", ""))).one_or_none()
-                candidate = db.get(User, record.user_id) if record and record.expires_at.replace(tzinfo=timezone.utc) > datetime.now(timezone.utc) else None
-                if candidate and candidate.github_id < 0:
-                    user = candidate
-                    user.github_id = github_id
-                else:
-                    user = User(github_id=github_id, login=profile["login"])
-                    db.add(user)
-                    db.flush()
-            user.login = profile["login"]
-            user.name = profile.get("name")
-            user.avatar_url = profile.get("avatar_url")
-            user.bio = profile.get("bio")
-
-            connection = db.query(OAuthConnection).filter(OAuthConnection.user_id == user.id).one_or_none()
-            if connection is None:
-                connection = OAuthConnection(user_id=user.id, encrypted_access_token=encrypt_secret(access_token))
-                db.add(connection)
-            connection.encrypted_access_token = encrypt_secret(access_token)
-            connection.scopes = token_data.get("scope", "").split() if token_data.get("scope") else []
-            db.commit()
-
-            session_secret = random_secret()
-            db.add(
-                SessionRecord(
-                    user_id=user.id,
-                    secret_hash=digest_secret(session_secret),
-                    expires_at=datetime.now(timezone.utc) + timedelta(days=settings.session_ttl_days),
-                )
-            )
-            db.commit()
-
-            sync_status = "connected"
-            try:
-                await sync_public_repositories(db, user.id, connection, github, user.login)
-            except (GitHubAPIError, httpx.HTTPError):
-                db.rollback()
-                sync_status = "sync_partial"
-        finally:
-            await github.close()
-
-        response = frontend_redirect(status=sync_status)
-        response.set_cookie(
-            "devpulse_session",
-            session_secret,
-            max_age=settings.session_ttl_days * 86400,
-            httponly=True,
-            secure=settings.cookie_secure,
-            samesite="lax",
-            path="/",
-        )
+        from app.api.connect import finish_token_login, TokenLogin
+        response = RedirectResponse(settings.frontend_origin + "/app", status_code=303)
+        await finish_token_login(TokenLogin(token=access_token), request, response, db,
+            scopes=token_data.get("scope", "").replace(",", " ").split() or ["read:user"])
+        response.delete_cookie("devpulse_oauth_state", path="/auth")
         return response
     except (httpx.HTTPError, GitHubAPIError, KeyError, ValueError):
         db.rollback()
@@ -206,7 +154,9 @@ async def disconnect_account(
         except httpx.HTTPError:
             revocation_failed = True
 
-    db.delete(user)
+    from app.models.account import GitHubAccount
+    db.query(GitHubAccount).filter_by(user_id=user.id, github_id=user.github_id).delete()
+    if connection:
+        db.delete(connection)
     db.commit()
-    response.delete_cookie("devpulse_session", path="/", secure=settings.cookie_secure, httponly=True, samesite="lax")
     return {"ok": True, "github_revocation_failed": revocation_failed}

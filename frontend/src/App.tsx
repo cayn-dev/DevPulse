@@ -28,13 +28,17 @@ const ConversationsPage = lazy(() => import('./pages/NativeAgents').then(m => ({
 const ProjectsPage = lazy(() => import('./pages/ProjectsPage').then(m => ({ default: m.ProjectsPage })))
 const CodeWorkspacePage = lazy(() => import('./pages/CodeWorkspacePage').then(m => ({ default: m.CodeWorkspacePage })))
 const GitWorkspacePage = lazy(() => import('./pages/GitWorkspacePage').then(m => ({ default: m.GitWorkspacePage })))
-const WorkspaceHome = lazy(() => import('./pages/WorkspaceHub').then(m => ({ default: m.WorkspaceHome })))
+const WorkspaceHome = lazy(() => import('./pages/WorkspaceHome').then(m => ({ default: m.WorkspaceHome })))
 const WorkspaceToolsPage = lazy(() => import('./pages/WorkspaceHub').then(m => ({ default: m.WorkspaceToolsPage })))
 const DeployPage = lazy(() => import('./pages/DeployPage').then(m => ({ default: m.DeployPage })))
 const AutomationPage = lazy(() => import('./pages/AutomationPage').then(m => ({ default: m.AutomationPage })))
 const TasksPage = lazy(() => import('./pages/AutomationPage').then(m => ({ default: m.TasksPage })))
 
 const SessionViews = lazy(() => import('./pages/SessionViews').then(m=>({default:m.SessionViews})))
+const AccountPage=lazy(()=>import('./pages/AccountPage').then(m=>({default:m.AccountPage})))
+const DownloadsPage=lazy(()=>import('./pages/DesktopCenter').then(m=>({default:m.DownloadsPage})))
+const UpdatesPage=lazy(()=>import('./pages/DesktopCenter').then(m=>({default:m.UpdatesPage})))
+const DesktopSettingsPage=lazy(()=>import('./pages/DesktopCenter').then(m=>({default:m.DesktopSettingsPage})))
 function AppRoutes() {
   const location = useLocation()
   const inWorkspace = location.pathname.startsWith('/app')
@@ -56,6 +60,10 @@ function AppRoutes() {
         }
       >
         <Route index element={<WorkspaceHome />} />
+        <Route path="account" element={<AccountPage/>}/>
+        <Route path="downloads" element={<DownloadsPage/>}/>
+        <Route path="updates" element={<UpdatesPage/>}/>
+        <Route path="desktop-settings" element={<DesktopSettingsPage/>}/>
         <Route path="repository-overview" element={<OverviewPage />} />
         <Route path="projects" element={<ProjectsPage />} />
         <Route path="code" element={<CodeWorkspacePage />} />

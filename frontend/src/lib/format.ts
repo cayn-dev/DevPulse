@@ -1,3 +1,4 @@
+import { languageColor } from './palette'
 export function formatNumber(value: number | null | undefined) {
   return value == null ? '—' : new Intl.NumberFormat('en-US', { notation: value > 9999 ? 'compact' : 'standard' }).format(value)
 }
@@ -27,12 +28,4 @@ export function initials(value: string) {
   return value.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase()).join('')
 }
 
-export function languageHue(language: string) {
-  const colors: Record<string, string> = {
-    TypeScript: '#5c9eff', JavaScript: '#eac54f', Python: '#58a6ff', Rust: '#e27b54',
-    Go: '#38bdf8', HTML: '#e88157', CSS: '#a78bfa', Java: '#e68a5f',
-    Swift: '#f16f4e', Kotlin: '#bc8cff', Ruby: '#ed6a72', Shell: '#59bd88',
-    PHP: '#9896e8', C: '#739ad1', 'C++': '#e56d84', Vue: '#45b883',
-  }
-  return colors[language] ?? '#9a7bff'
-}
+export const languageHue = languageColor

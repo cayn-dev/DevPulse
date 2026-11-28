@@ -9,7 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
 
-from app.api import auth, workspace, connect, ai, projects, runtime, deploy, repo_tools, device, automation
+from app.api import auth, workspace, connect, ai, projects, runtime, deploy, repo_tools, device, automation, account, github_accounts
 from app.core.config import settings
 from app.core.database import engine, SessionLocal
 from app.models.ai import AIThread
@@ -30,7 +30,7 @@ async def lifespan(_app: FastAPI):
 
 app = FastAPI(
     title="DevPulse API",
-    version="0.4.0",
+    version="0.5.0",
     description="A GitHub-connected developer workspace.",
     lifespan=lifespan,
 )
@@ -45,7 +45,7 @@ app.include_router(auth.router, prefix="/auth", tags=["authentication"])
 app.include_router(workspace.router, tags=["workspace"])
 app.include_router(connect.router, tags=["connection"])
 app.include_router(ai.router, tags=["AI workspace"])
-for module in (projects, runtime, deploy, repo_tools, device, automation):
+for module in (projects, runtime, deploy, repo_tools, device, automation, account, github_accounts):
     app.include_router(module.router)
 
 

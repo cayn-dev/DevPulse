@@ -538,14 +538,9 @@ def git_action(project_id: str, body: GitAction, user: User = Depends(current_us
 @router.post("/{project_id}/vscode", dependencies=[Depends(require_same_origin)])
 def open_vscode(project_id: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
     row = get_project(db, user, project_id)
-    executable = shutil.which("code")
+    from app.services.local_tools import vscode
+    executable = vscode()
     if not executable:
-        raise HTTPException(503, "VS Code command-line launcher is not installed. Enable the code command in VS Code.")
-    # .cmd launchers require a shell on Windows, so use the sibling signed application.
-    if os.name == "nt" and executable.lower().endswith(".cmd"):
-        application = Path(executable).parent.parent / "Code.exe"
-        if not application.is_file():
-            raise HTTPException(503, "VS Code executable could not be located.")
-        executable = str(application)
+        raise HTTPException(503, "VS Code was not found. Install it or choose its executable in Desktop preferences.")
     subprocess.Popen([executable, "--new-window", row.path], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     return {"ok": True}

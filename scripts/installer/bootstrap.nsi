@@ -9,6 +9,16 @@ RequestExecutionLevel user
 SetCompressor /SOLID lzma
 Icon "${ICON}"
 !define MUI_ICON "${ICON}"
+VIProductVersion "${WIN_VERSION}"
+VIAddVersionKey /LANG=1033 "ProductName" "DevPulse Setup"
+VIAddVersionKey /LANG=1033 "CompanyName" "Cayn"
+VIAddVersionKey /LANG=1033 "FileDescription" "DevPulse verified download installer"
+VIAddVersionKey /LANG=1033 "FileVersion" "${VERSION}"
+VIAddVersionKey /LANG=1033 "LegalCopyright" "Copyright 2026 Cayn"
+!define MUI_BGCOLOR "080808"
+!define MUI_TEXTCOLOR "FFFFFF"
+!define MUI_WELCOMEFINISHPAGE_BITMAP "${ART}\welcome.bmp"
+!define MUI_INSTFILESPAGE_COLORS "EEEEEE 080808"
 !define MUI_ABORTWARNING
 !define MUI_WELCOMEPAGE_TITLE "Install DevPulse ${VERSION}"
 !define MUI_WELCOMEPAGE_TEXT "Setup will download DevPulse from its official GitHub release and verify the download. On the next screen you can choose the installation folder."

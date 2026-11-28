@@ -1,6 +1,6 @@
 {
   "name": "devpulse-desktop",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
   "description": "DevPulse unified AI developer workspace",
   "author": "DevPulse contributors",
@@ -13,7 +13,7 @@
     "build:desktop": "npm run build:frontend && npm run build:backend && electron-builder --win --x64 --dir --publish never && node scripts/build-installer.cjs",
     "pack:desktop": "npm run build:frontend && npm run build:backend && electron-builder --dir --publish never",
     "build:store": "node scripts/store-package.cjs",
-    "test:desktop": "node --test desktop/security.test.cjs"
+    "test:desktop": "node --test desktop/*.test.cjs"
   },
   "devDependencies": {
     "electron": "45.2.3",
@@ -24,16 +24,60 @@
     "productName": "DevPulse",
     "copyright": "Copyright © 2026 DevPulse contributors",
     "asar": true,
-    "files": ["desktop/**/*", "package.json"],
-    "directories": { "output": "release", "buildResources": "desktop/assets" },
-    "extraResources": [
-      { "from": "backend/dist/windows-runtime", "to": "api", "filter": ["**/*"] },
-      { "from": "frontend/dist", "to": "frontend", "filter": ["**/*"] }
+    "files": [
+      "desktop/**/*",
+      "package.json"
     ],
-    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }], "icon": "desktop/assets/icon.ico", "artifactName": "DevPulse-Offline-${version}-${arch}.${ext}", "signExecutable": false },
-    "nsis": { "oneClick": false, "perMachine": false, "allowToChangeInstallationDirectory": true, "createDesktopShortcut": true, "createStartMenuShortcut": true, "deleteAppDataOnUninstall": false },
-    "mac": { "icon": "desktop/assets/icon.icns", "target": "dmg", "category": "public.app-category.developer-tools" },
-    "linux": { "target": "AppImage", "category": "Development" },
+    "directories": {
+      "output": "release",
+      "buildResources": "desktop/assets"
+    },
+    "extraResources": [
+      {
+        "from": "backend/dist/windows-runtime",
+        "to": "api",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
+        "from": "frontend/dist",
+        "to": "frontend",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "desktop/assets/icon.ico",
+      "artifactName": "DevPulse-Offline-${version}-${arch}.${ext}",
+      "signExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "deleteAppDataOnUninstall": false
+    },
+    "mac": {
+      "icon": "desktop/assets/icon.icns",
+      "target": "dmg",
+      "category": "public.app-category.developer-tools"
+    },
+    "linux": {
+      "target": "AppImage",
+      "category": "Development"
+    },
     "publish": null
   }
 }

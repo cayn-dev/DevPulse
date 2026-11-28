@@ -11,6 +11,8 @@ class Settings(BaseSettings):
     devpulse_data_dir: str = ""
     ollama_model: str = ""
     app_env: str = "development"
+    supabase_url: str = ""
+    supabase_publishable_key: SecretStr = SecretStr("")
     github_client_id: str = ""
     github_client_secret: str = ""
     github_redirect_uri: str = "http://127.0.0.1:5173/auth/github/callback"

@@ -229,16 +229,17 @@ def test_server_key_is_hidden_and_restricted_to_owner(env, monkeypatch):
     assert ai_api.server_connection(other, "openai") is None
 
 
-def test_disconnect_removes_ai_data_and_session(env):
+def test_disconnect_preserves_ai_data_and_local_session(env):
     client, db, user = env
     thread(db, user)
     response = client.delete("/auth/account")
     assert response.status_code == 200, response.text
     assert response.json()["github_revocation_failed"] is True
-    assert db.query(AIConnection).count() == 0
-    assert db.query(AIThread).count() == 0
-    assert db.query(SessionRecord).count() == 0
-    assert client.get("/api/me").status_code == 401
+    assert db.query(OAuthConnection).count() == 0
+    assert db.query(AIConnection).count() == 1
+    assert db.query(AIThread).count() == 1
+    assert db.query(SessionRecord).count() == 1
+    assert client.get("/api/me").status_code == 200
 
 
 def test_oauth_callback_requires_same_browser(env):

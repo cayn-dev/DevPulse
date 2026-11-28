@@ -2,7 +2,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const allowed = {
   'dp-rail':['compact','expanded'],
-  'dp-accent':['relay','steel'],
+  'dp-accent':['relay','steel','iris'],
   'devpulse-theme': ['light','dark','system'],
   'dp-display-0':['0','1'],
   'dp-display-1':['0','1'],

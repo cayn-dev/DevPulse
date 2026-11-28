@@ -1,0 +1,53 @@
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { ArrowDownToLine, FolderOpen, Pause, Play, RefreshCw, X, Check, Monitor, ShieldCheck } from 'lucide-react'
+import { Button, PageHeading, Dialog } from '../components/Primitives'
+import { desktop, bytes, type Download, type Update, type DesktopSettings } from '../lib/desktop'
+
+function DesktopRequired({title}:{title:string}){
+ return <div className="page-stack"><PageHeading title={title} description="Available in DevPulse for Windows."/><section className="desktop-tools"><Monitor size={26}/><h2>Your computer, connected</h2><p>The desktop app manages downloaded files, installed tools and application updates. Browser downloads remain in your browser’s download list.</p><a className="button button-primary" href="/download">Download DevPulse for Windows</a><Link to="/app">Return to your workspace →</Link></section></div>
+}
+export function DownloadsPage(){
+ const [rows,setRows]=useState<Download[]>([]),[url,setURL]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false),[filter,setFilter]=useState('All')
+ useEffect(()=>{if(!desktop)return;let alive=true;void desktop.downloads().then(r=>alive&&setRows(r)).catch(e=>alive&&setError(e.message));const off=desktop.onDownloads(setRows);return()=>{alive=false;off()}},[])
+ if(!desktop)return <DesktopRequired title="Downloads"/>
+ async function action(id:string,kind:string){setError('');try{await desktop!.downloadAction(id,kind)}catch(e){setError((e as Error).message)}}
+ const shown=[...rows].reverse().filter(r=>filter==='All'||(filter==='Active'?['active','paused'].includes(r.state):filter==='Completed'?r.state==='completed':['cancelled','interrupted'].includes(r.state)))
+ return <div className="page-stack"><PageHeading eyebrow="DESKTOP" title="Downloads" description="Files you download through DevPulse, in one place." action={<Link className="button" to="/app/desktop-settings"><FolderOpen size={15}/>Download location</Link>}/>
+ <form className="download-form glass-surface" onSubmit={async e=>{e.preventDefault();setBusy(true);setError('');try{await desktop!.startDownload(url);setURL('')}catch(e){setError((e as Error).message)}finally{setBusy(false)}}}><label>Download address<input required type="url" placeholder="https://github.com/…/releases/download/…" value={url} onChange={e=>setURL(e.target.value)}/></label><Button type="submit" variant="primary" loading={busy}><ArrowDownToLine size={15}/>Download</Button><small>Public HTTPS downloads from GitHub and supported development tool providers.</small></form>
+ <nav className="center-tabs" aria-label="Download filters">{['All','Active','Completed','Interrupted'].map(s=><button key={s} aria-pressed={s===filter} onClick={()=>setFilter(s)}>{s}</button>)}</nav>
+ {error&&<p className="center-error" role="alert">{error}</p>}
+ <section className="download-list">{shown.map(r=><article className="download-row" key={r.id}><span className="item-icon">{r.state==='completed'?<Check size={18}/>:<ArrowDownToLine size={18}/>}</span><div className="download-info"><strong>{r.name}</strong><small>{r.state} · {bytes(r.received)}{r.total?' / '+bytes(r.total):''}{r.speed?' · '+bytes(r.speed)+'/s':''}</small>{['active','paused'].includes(r.state)&&<progress aria-label={'Download progress '+r.name} max={r.total||undefined} value={r.total?r.received:undefined}/>}<small className="download-path">{r.path}</small>{r.error&&<p role="alert">{r.error}</p>}</div><div className="download-actions">{r.state==='active'&&<Button aria-label={'Pause '+r.name} onClick={()=>action(r.id,'pause')}><Pause size={14}/></Button>}{r.canResume&&r.state!=='active'&&<Button aria-label={'Resume '+r.name} onClick={()=>action(r.id,'resume')}><Play size={14}/></Button>}{['active','paused'].includes(r.state)&&<Button aria-label={'Cancel '+r.name} onClick={()=>action(r.id,'cancel')}><X size={14}/></Button>}{['interrupted','cancelled'].includes(r.state)&&<Button onClick={()=>action(r.id,'retry')}><RefreshCw size={14}/>Retry</Button>}{r.state==='completed'&&<><Button onClick={()=>action(r.id,'open')}>Open file</Button><Button aria-label={'Show folder for '+r.name} onClick={()=>action(r.id,'folder')}><FolderOpen size={14}/></Button></>}</div></article>)}
+ {!shown.length&&<div className="center-empty"><ArrowDownToLine size={26}/><h2>{rows.length?'No downloads in this view':'Your downloads will appear here'}</h2><p>Paste a supported download address above. Files are never opened automatically.</p></div>}</section>
+ <Link to="/app/updates">Application update downloads →</Link></div>
+}
+export function UpdatesPage(){
+ const [value,setValue]=useState<Update|null>(null),[error,setError]=useState(''),[confirm,setConfirm]=useState(false)
+ useEffect(()=>{if(!desktop)return;void desktop.updateState().then(setValue).catch(e=>setError(e.message));return desktop.onUpdate(setValue)},[])
+ if(!desktop)return <DesktopRequired title="Updates"/>
+ async function run(kind:'check'|'download'|'cancel'|'install'){setError('');try{const v=await ({check:desktop!.checkUpdate,download:desktop!.downloadUpdate,cancel:desktop!.cancelUpdate,install:desktop!.installUpdate})[kind]();setValue(v)}catch(e){setError((e as Error).message)}}
+ const working=['checking','downloading','verifying','installing'].includes(value?.status||'')
+ return <div className="page-stack"><PageHeading eyebrow="DEVPULSE DESKTOP" title="Updates" description="Keep your workspace up to date. Your projects and preferences stay with you."/>
+ <section className="update-hero glass-surface"><ShieldCheck size={32}/><div><h2>{value?.status==='current'?'You’re up to date':value?.status==='available'?'A new version is available':value?.status==='ready'?'Your update is ready':'DevPulse for Windows'}</h2><p>Installed version {value?.current||'…'}{value?.version?' · Latest '+value.version:''}</p><p role="status">{value?.status==='idle'?'Check GitHub Releases for available updates.':value?.status}</p></div><Button loading={value?.status==='checking'} disabled={working} onClick={()=>run('check')}><RefreshCw size={15}/>Check for updates</Button>
+ {['downloading','verifying'].includes(value?.status||'')&&<div className="update-progress"><progress aria-label="Update download progress" max={value?.total||1} value={value?.received||0}/><span>{bytes(value?.received||0)} / {bytes(value?.total||0)}</span><Button onClick={()=>run('cancel')}>Cancel download</Button></div>}
+ {value?.status==='available'&&<Button variant="primary" onClick={()=>run('download')}><ArrowDownToLine size={15}/>Download {value.version}</Button>}
+ {value?.status==='ready'&&(value.installable?<Button variant="primary" onClick={()=>setConfirm(true)}>Close DevPulse and install</Button>:<p>Portable copies cannot be updated in place. <a href="https://github.com/cayn-dev/DevPulse/releases/latest" target="_blank" rel="noreferrer">Download the latest portable version or installer.</a></p>)}
+ </section>{(error||value?.error)&&<p className="center-error" role="alert">{error||value?.error}</p>}
+ {value?.notes&&<section className="center-section"><h2>What’s changed</h2><pre className="release-notes">{value.notes}</pre></section>}
+ <p className="center-note">Downloads are checked against the release’s SHA-256 checksum before installation. Publisher signing is not configured for this build. Windows may ask you to confirm the publisher.</p><Link to="/app/desktop-settings">Update preferences →</Link>
+ {confirm&&<Dialog title="Install the update?" description="DevPulse will close and the installer will open." onClose={()=>setConfirm(false)} footer={<><Button onClick={()=>setConfirm(false)}>Keep working</Button><Button variant="primary" onClick={()=>{setConfirm(false);void run('install')}}>Install update</Button></>}><p>Save any unsaved editor files and finish running agent sessions first. Existing projects, accounts and preferences are preserved.</p></Dialog>}</div>
+}
+export function DesktopSettingsPage(){
+ const [value,setValue]=useState<DesktopSettings|null>(null),[error,setError]=useState(''),[saved,setSaved]=useState(false),[busy,setBusy]=useState(false)
+ useEffect(()=>{if(desktop)void desktop.settings().then(setValue).catch(e=>setError(e.message))},[])
+ if(!desktop)return <DesktopRequired title="Desktop preferences"/>
+ async function save(patch:Partial<DesktopSettings>){setBusy(true);setSaved(false);setError('');try{setValue(await desktop!.saveSettings(patch));setSaved(true)}catch(e){setError((e as Error).message)}finally{setBusy(false)}}
+ return <div className="page-stack"><PageHeading title="Desktop preferences" description="Settings are saved on this computer."/>
+ {error&&<p role="alert" className="center-error">{error}</p>}
+ {value&&<section className="center-section">{([['startAtLogin','Open DevPulse when I sign in to Windows','Available for installed Windows builds.'],['notifications','Desktop notifications','Notify me when a monitored deployment needs attention.'],['autoCheckUpdates','Check for updates at startup','Checks release metadata; installation always waits for you.']] as const).map(([key,label,help])=><div className="preference-row" key={key}><div><strong>{label}</strong><small>{help}</small></div><input aria-label={label} type="checkbox" checked={value[key]} disabled={busy} onChange={e=>void save({[key]:e.target.checked})}/></div>)}
+ <div className="preference-row"><div><strong>Release channel</strong><small>Beta releases may include features still being tested.</small></div><select aria-label="Release channel" value={value.updateChannel} disabled={busy} onChange={e=>void save({updateChannel:e.target.value as 'stable'|'beta'})}><option value="stable">Stable</option><option value="beta">Beta</option></select></div>
+ <div className="preference-row"><div><strong>Download location</strong><small>{value.downloadDirectory||'Windows Downloads folder'}</small></div><Button onClick={async()=>{try{setValue(await desktop!.downloadFolder());setSaved(true)}catch(e){setError((e as Error).message)}}}>Choose folder</Button></div>
+ <div className="preference-row"><div><strong>Visual Studio Code</strong><small>{value.vscodePath||'Automatically detected from PATH, Windows registry and installed applications'}</small></div><Button onClick={async()=>{try{setValue(await desktop!.chooseVSCode());setSaved(true)}catch(e){setError((e as Error).message)}}}>Choose application</Button></div>
+ <nav className="settings-sections"><Link to="/app/appearance">Appearance →</Link><Link to="/app/account">Account →</Link><Link to="/app/integrations">Connected services →</Link><Link to="/app/updates">Updates →</Link></nav></section>}
+ {saved&&<p role="status">Preferences saved.</p>}</div>
+}

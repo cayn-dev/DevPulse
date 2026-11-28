@@ -36,7 +36,7 @@ export function SessionViews(){
   const id=params.get('session')
   const selected=sessions.data?.find(s=>s.id===id)
   if(id && selected)return <SessionDetail key={selected.id} session={selected} project={projectName(selected)}/>
-  if(id && sessions.data && !selected)return <Panel><EmptyState title="Session unavailable" detail="This session may have been removed from your workspace." action={<Link to="/app/sessions">Back to sessions →</Link>}/></Panel>
+  if(id && sessions.data && !selected)return <div className="page-stack"><PageHeading title="Session unavailable" description="This session may have been removed from your workspace."/><Panel><EmptyState title="Choose another session" detail="Your other conversations and projects are still available." action={<Link to="/app/sessions">Back to sessions →</Link>}/></Panel></div>
   const rows=(sessions.data||[]).filter(s=>(tab==='History'||phase(s)===tab) && (!agent||s.provider===agent) && (!project||s.project_id===project) && queryWithin(s.updated_at,days) && [s.title,s.id,s.provider,projectName(s)].join(' ').toLowerCase().includes(term.toLowerCase())).toSorted((a,b)=>(b.updated_at||'').localeCompare(a.updated_at||''))
   return <div className="page-stack rw-page"><PageHeading title={'Agent sessions · '+tab} description="Inspect execution, changes and tool activity across your coding agents." action={<Link className="button button-primary" to="/app/conversations"><Plus size={15}/>New session</Link>}/>
     <Tabs values={sessionTabs} active={tab} onChange={view=>setParams({view})}/>

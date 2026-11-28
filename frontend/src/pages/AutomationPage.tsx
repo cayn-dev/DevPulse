@@ -6,6 +6,7 @@ import { Button, Dialog, Input, PageHeading } from '../components/Primitives'
 import { automation, type Workflow, type WorkflowValues, type WorkflowRun, type Preview } from '../lib/automation'
 import { projects, type LocalProject } from '../lib/projects'
 import '../styles/reference-manager.css'
+import { DesktopAutomation } from '../components/DesktopAutomation'
 
 const actionNames={task:'Create a local task',git_review:'Prepare a Git review task'}
 const newWorkflow:WorkflowValues={name:'',instructions:'',project_id:null,action:'task',enabled:true}
@@ -66,6 +67,7 @@ export function AutomationPage(){
   useEffect(()=>{if(params.get('create')==='1'){setEditor(null);setParams({}, {replace:true})}},[params,setParams])
   const openNew=()=>setEditor(null)
   return <div className="ref-page"><PageHeading title="Automation" description="Inspect each trigger and review the task before it runs." action={<Button variant="primary" onClick={openNew}><Plus size={16}/>Create workflow</Button>}/>
+    <DesktopAutomation/>
     <div className="ref-notice"><Info size={18}/><div><strong>Manual workflows · Local execution</strong><p>Preview a task or collect Git changes from a registered project. Each run requires confirmation and records its result in this workspace.</p></div></div>
     <div className="ref-tabs">{['Workflows','Execution history','Permissions'].map(t=><button className={t===tab?'active':''} key={t} onClick={()=>setTab(t)}>{t}{t==='Workflows'&&' · '+manifest.length}</button>)}</div>
     {tab==='Permissions'?<div className="ref-box"><div className="ref-panel-heading"><h2>Workflow permissions</h2></div><div className="ref-permissions">{[['Manual trigger','Only you can start a run. A disabled workflow can still be previewed.'],['Project access','Git review reads the branch and file status of the selected registered project.'],['Local task creation','Review the exact task text and confirm to create it.']].map(([key,description])=><div key={key}><strong>{key}</strong><p>{description}</p></div>)}</div></div>:tab==='Execution history'?<RunList rows={runs}/>:<>

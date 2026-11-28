@@ -14,6 +14,7 @@ from app.api.projects import get_project, git_status
 from app.core.database import get_db
 from app.models import OAuthConnection
 from app.services.github import GitHubClient, GitHubAPIError
+from app.services.local_tools import vscode
 from app.core.security import decrypt_secret
 from app.models.automation import Workflow, WorkflowRun, WorkspaceTask
 from app.models.projects import LocalProject
@@ -49,7 +50,7 @@ def task_out(row):
 @router.get("/diagnostics")
 def diagnostics(user=Depends(local_owner), db=Depends(get_db)):
     github = db.query(OAuthConnection).filter_by(user_id=user.id).one_or_none()
-    return {"git": bool(shutil.which("git")), "vscode": bool(shutil.which("code")),
+    return {"git": bool(shutil.which("git")), "vscode": bool(vscode()),
             "github_configured": github is not None,
             "projects": db.query(LocalProject).filter_by(user_id=user.id).count()}
 
@@ -74,9 +75,11 @@ async def verify_github(user=Depends(local_owner), db=Depends(get_db)):
 @router.delete("/github/connection", dependencies=write)
 def remove_github(user=Depends(local_owner), db=Depends(get_db)):
     row = db.query(OAuthConnection).filter_by(user_id=user.id).one_or_none()
+    from app.models.account import GitHubAccount
+    db.query(GitHubAccount).filter_by(user_id=user.id, github_id=user.github_id).delete()
     if row:
         db.delete(row)
-        db.commit()
+    db.commit()
     return {"ok": True}
 
 

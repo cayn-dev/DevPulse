@@ -48,7 +48,7 @@ body,.native-shell{font-family:var(--font-sans);color:var(--text-primary)}
 .native-shell button:not(:disabled):active{translate:0 1px}
 .native-shell .button,.native-shell input,.native-shell select{transition:background var(--motion),color var(--motion),border-color var(--motion)}
 .native-shell .button{min-height:var(--control)}
-.native-shell select,.native-shell textarea,.native-shell input:not([type=checkbox]):not([type=radio]):not([type=range]){background-color:var(--field)}
+:where(.native-shell) :where(select,textarea,input:not([type=checkbox]):not([type=radio]):not([type=range])){background-color:var(--field)}
 .native-shell .text-input,.native-shell .global-search-trigger{border-color:var(--border)}
 .native-shell .ref-page,.native-shell .dep-page{
  --ref-card:var(--surface);--ref-subtle:var(--surface-raised);--ref-line:var(--border-soft);--ref-input:var(--field);--ref-blue:var(--accent);
