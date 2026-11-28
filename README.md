@@ -6,6 +6,8 @@
 
 [Scarica l’installer Windows](https://github.com/cayn-dev/DevPulse/releases/download/v0.5.0/DevPulse-Setup-0.5.0-x64.exe) · [Pacchetto offline](https://github.com/cayn-dev/DevPulse/releases/download/v0.5.0/DevPulse-Offline-0.5.0-x64.exe) · [Versione portatile ZIP](https://github.com/cayn-dev/DevPulse/releases/download/v0.5.0/DevPulse-Portable-0.5.0-x64.zip) · [Release e checksum](https://github.com/cayn-dev/DevPulse/releases/tag/v0.5.0) · [Workspace pubblico su Vercel](https://devpulse-workspace-cayn176.vercel.app)
 
+![DevPulse 0.5 — workspace nero e bianco](docs/images/workspace-0.5.png)
+
 ## Usare DevPulse dal browser
 
 Apri [DevPulse AI Web](https://devpulse-ai-cayn176.vercel.app/) per la chat. Dal menu di Edge o Chrome puoi installarla come app web. Nel workspace web puoi creare progetti, importare file di testo, salvarli e scaricarli, organizzare task e workflow, consultare repository pubbliche, usare la chat e collegare Vercel. I file e le task del workspace personale sono conservati nel browser sul dispositivo. Per aprire un checkout Git locale o eseguire le CLI di Codex, Claude e Cursor usa DevPulse Desktop.
