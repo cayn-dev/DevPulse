@@ -33,18 +33,19 @@ Le versioni pubblicate sono immutabili. Ogni nuova release include note, install
 - 3 test per file e repository nel browser e sessione Vercel.
 - 38 schermate a 6 larghezze in tema scuro e a 2 larghezze in tema chiaro; nessuna sovrapposizione rilevata nelle pagine verificate.
 - Progetto, creazione/modifica/salvataggio file, ricaricamento, task, esecuzione workflow e ricerca rapida provati nel browser.
-- 24 schermate nel runtime Electron avviato dai sorgenti, API autenticata, editor, controllo reale delle release e download pubblico reale.
+- 24 schermate nel runtime Electron dai sorgenti e nell’app dopo installazione pulita; API autenticata, editor, controllo reale delle release e download pubblico reale.
+- Installer finale completato con codice 0; sostituzione del payload 0.4.0 con 0.5.0 sullo stesso percorso, conservando file utente e progetto.
 - Preview Vercel pubblicata e verificata su desktop e mobile.
 
 ### Limiti e configurazione
 
-- Gli eseguibili non sono firmati Authenticode. Windows Application Control su questo PC ha impedito di avviare applicazione e installer confezionati: installazione, aggiornamento e disinstallazione completi non sono certificati da questa verifica. Non è stato disattivato alcun controllo Windows.
+- Gli eseguibili non sono firmati Authenticode. L’installazione pulita e il relativo avvio sono riusciti nella verifica finale; Windows Application Control ha invece bloccato l’avvio della copia aggiornata e del relativo uninstaller. L’aggiornamento completo e la disinstallazione restano da certificare su un ambiente autorizzato. Non è stato disattivato alcun controllo Windows.
 - Per email, Google e Apple serve configurare un progetto Supabase e i provider. La release non fornisce un servizio account pubblico già attivo e non sincronizza i file nel cloud.
 - Gli agenti richiedono runtime e credenziali propri. Non sono state verificate conversazioni live con tutti i provider né operazioni di scrittura reali su GitHub/Vercel durante questo rilascio.
 - L’AI gestita richiede quota e fatturazione del servizio attive; le chiavi rimangono nel backend. Nessuna chiave privata è inclusa nei download.
 - L’aggiornamento usa l’installer NSIS e conserva il profilo; non include rollback transazionale dei file. Le copie portatili si aggiornano manualmente.
 
-[Preview web](https://devpulse-workspace-cayn176.vercel.app/) · [Dettaglio delle verifiche](https://github.com/cayn-dev/DevPulse/blob/v0.5.0/docs/OVERHAUL.md)
+[Preview web](https://devpulse-workspace-cayn176.vercel.app/) · [Dettaglio delle verifiche](https://github.com/cayn-dev/DevPulse/releases/download/v0.5.0/VERIFICATION.md)
 
 ## [0.4.0] — 2026-11-16
 

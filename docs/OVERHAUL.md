@@ -20,7 +20,7 @@ La home usa progetti, sessioni, connessioni, attività e deployment del workspac
 | GitHub | Più credenziali salvate; attivazione verificata; disconnessione conserva dati locali | Permessi e revoca remota dipendono da GitHub; operazioni live multiaccount non eseguite in questa verifica |
 | Preferenze | Impostazioni persistenti e scritture in sequenza; cartella download e percorso VS Code scelti dall’utente | Avvio automatico soggetto alle impostazioni Windows |
 | Automation | Controlli periodici reali per repository e deployment, storico e notifiche dei nuovi errori | Solo mentre DevPulse è aperto, facoltativi e disattivati inizialmente |
-| Installer | Identità grafica, percorso, collegamenti opzionali, controllo dei file in uso, disinstallazione limitata al payload | Non include rollback transazionale; installazione completa non verificabile sul PC con Application Control |
+| Installer | Identità grafica, percorso, collegamenti opzionali, controllo dei file in uso, disinstallazione limitata al payload | Installazione pulita verificata; avvio della copia aggiornata e uninstaller bloccati da Application Control; nessun rollback transazionale |
 | Release | Setup, Offline, Portable ZIP, checksum, CHANGELOG e generazione delle note con convalida degli asset | Ogni versione deve avere note nuove; nessun asset pubblicato viene sostituito |
 
 Gli agenti Codex, Claude e Cursor e gli strumenti Git/Vercel esistenti sono stati mantenuti. Le credenziali e i runtime richiesti non vengono simulati. La connessione a un account non implica sincronizzazione cloud dei file o importazione universale delle conversazioni dagli editor esterni.
@@ -37,11 +37,15 @@ Gli agenti Codex, Claude e Cursor e gli strumenti Git/Vercel esistenti sono stat
 - Runtime Electron avviato dai sorgenti: 24 schermate, API locale autenticata, creazione progetto ed editor; salvataggio preferenze, rifiuto URL non sicuro, controllo GitHub Releases e download reale del file pubblico di checksum.
 - Produzione Vercel: otto route a 390 e 1152 px, aperte senza sessione di gestione Vercel; interfaccia caricata senza errori. Preview: https://devpulse-workspace-cayn176.vercel.app/.
 
-## Verifiche bloccate o non eseguite
+## Verifiche Windows finali e limiti
 
-Windows Application Control ha impedito di avviare sia DevPulse.exe confezionato sia l’installer offline. È stato tentato un avvio isolato dell’installer con /TESTINSTALL e destinazione dedicata: il sistema lo ha rifiutato prima dell’installazione. Nessun criterio di sicurezza è stato aggirato. Il funzionamento del runtime dai sorgenti non equivale al collaudo del pacchetto installato.
+La build finale dell’installer offline è stata eseguita in una cartella isolata con /TESTINSTALL: uscita 0, file installati e hash dell’eseguibile uguale al payload. L’app installata ha completato il controllo delle 24 route, API autenticata, creazione progetto, editor, preferenze, controllo release e download pubblico; uscita 0.
 
-Restano da verificare su un ambiente autorizzato: installazione pulita, avvio dopo installazione, sostituzione della versione precedente, installazione tramite updater, disinstallazione e mantenimento del profilo dopo questi passaggi. Servono firma Authenticode attendibile e verifica della reputazione/distribuzione Windows; il semplice checksum non elimina gli avvisi del sistema.
+Un secondo controllo ha preparato il payload reale 0.4.0 dall’archivio portatile pubblicato, aggiungendo un file utente e un progetto di prova. L’installer 0.5.0 ha aggiornato lo stesso percorso, sostituito correttamente l’eseguibile e mantenuto entrambi i file. La migrazione del database dal vecchio schema è verificata separatamente nei test backend.
+
+Windows Application Control ha però bloccato l’avvio dell’eseguibile nella cartella aggiornata, pur avendo lo stesso hash della build, e il relativo uninstaller. Alcuni tentativi preliminari erano stati bloccati anche nell’installazione pulita. Nessun criterio Windows è stato modificato o aggirato. Il risultato positivo su una cartella non dimostra che il download e l’avvio siano autorizzati su ogni PC.
+
+Restano da verificare: avvio dopo aggiornamento in un ambiente autorizzato, installazione avviata direttamente dal pulsante Updates, disinstallazione e conservazione del profilo al termine di questi passaggi. I controlli isolati evitano modifiche ai collegamenti e al registro reali. La firma Authenticode attendibile e la verifica della distribuzione/reputazione Windows sono ancora necessarie; il checksum non elimina gli avvisi del sistema. Gli eseguibili finali risultano NotSigned.
 
 Non sono stati eseguiti login live Google/Apple, invio email e recupero password con un servizio Supabase reale. Non sono state effettuate nuove inferenze a pagamento, conversazioni con ogni agente o modifiche live su repository/deployment esterni. La quota del servizio AI gestito deve essere disponibile; un errore di quota non può essere risolto dal tema o dal frontend.
 
