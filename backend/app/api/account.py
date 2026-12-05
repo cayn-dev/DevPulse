@@ -25,6 +25,8 @@ flows = {}
 attempts = {}
 refresh_locks = {}
 provider_cache = {}
+managed_config = {}
+managed_retry_at = 0.0
 
 def config():
     data = {"url": settings.supabase_url, "key": settings.supabase_publishable_key.get_secret_value()}
@@ -35,12 +37,30 @@ def config():
                 data = json.loads(file.read_text(encoding="utf-8"))
             except (ValueError, OSError):
                 pass
-    return data
+    return data if data.get("url") and data.get("key") else managed_config or data
+
+async def discover_managed_config():
+    global managed_retry_at
+    if config().get("url") or not settings.devpulse_desktop or time.monotonic() < managed_retry_at:
+        return
+    managed_retry_at = time.monotonic() + 60
+    try:
+        async with httpx.AsyncClient(timeout=5, follow_redirects=False) as client:
+            reply = await client.get("https://devpulse-workspace-cayn176.vercel.app/api/account-gateway?route=configuration")
+        if reply.status_code == 200 and len(reply.content) < 4000:
+            value = reply.json()
+            if isinstance(value, dict) and value.get("configured"):
+                validate_config(value)
+                managed_config.update(url=value["url"], key=value["key"])
+    except (httpx.HTTPError, ValueError, HTTPException):
+        pass
 
 def validate_config(data):
-    if not re.fullmatch(r"https://[a-z0-9-]+\.supabase\.co", data.get("url", "")):
+    if not isinstance(data.get("url"), str) or not re.fullmatch(r"https://[a-z0-9-]+\.supabase\.co", data.get("url", "")):
         raise HTTPException(400, "Use the HTTPS project URL from your Supabase dashboard.")
     key = data.get("key", "")
+    if not isinstance(key, str):
+        raise HTTPException(400, "Use a Supabase publishable key.")
     if key.startswith("sb_publishable_") and 25 < len(key) < 500:
         return
     try:
@@ -54,7 +74,7 @@ def validate_config(data):
 async def remote(method, endpoint, data=None, token=None):
     cfg = config()
     if not cfg.get("url") or not cfg.get("key"):
-        raise HTTPException(503, "DevPulse accounts are not configured. Configure a Supabase Auth project in Account setup; local work remains available.")
+        raise HTTPException(503, "DevPulse accounts are not configured. The administrator must finish account setup; local work remains available.")
     validate_config(cfg)
     headers = {"apikey": cfg["key"], "Content-Type": "application/json"}
     if token:
@@ -125,6 +145,7 @@ async def access(db, user):
 
 @router.get("")
 async def status(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    await discover_managed_config()
     cfg = config()
     row = identity(db, user)
     problem = ""
@@ -133,12 +154,16 @@ async def status(user: User = Depends(current_user), db: Session = Depends(get_d
         try:
             providers = await enabled_providers()
             if row:
-                await access(db, user)
+                await remote("GET", "user", token=await access(db, user))
         except HTTPException as exc:
             problem = exc.detail
+            if row and exc.status_code == 401:
+                db.delete(row)
+                db.commit()
+                row = None
     return {"configured": bool(cfg.get("url") and cfg.get("key")), "account": summary(row),
-            "providers": {name: bool(providers.get(name)) for name in ("google", "apple")},
-            "error": problem, "project_url": cfg.get("url", ""), "local": settings.devpulse_desktop}
+            "providers": {name: bool(providers.get(name)) for name in ("google", "apple", "github")},
+            "error": problem, "project_url": cfg.get("url", ""), "local": settings.devpulse_desktop, "managed": bool(managed_config) and cfg == managed_config}
 
 class ProviderSetup(BaseModel):
     url: str = Field(max_length=200)
@@ -214,14 +239,17 @@ async def verify(body: Verification, user: User = Depends(current_user), db: Ses
     return {"account": summary(store(db, user, data))}
 
 class Profile(BaseModel):
-    name: str = Field(max_length=200)
+    name: str = Field(min_length=1, max_length=200)
 
 @router.patch("", dependencies=[Depends(require_same_origin)])
 async def profile(body: Profile, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    name = body.name.strip()
+    if not name:
+        raise HTTPException(422, "Enter your display name.")
     token = await access(db, user)
-    await remote("PUT", "user", {"data": {"name": body.name}}, token)
+    await remote("PUT", "user", {"data": {"name": name}}, token)
     row = identity(db, user)
-    row.name = body.name
+    row.name = body.name.strip()
     db.commit()
     return {"account": summary(row)}
 
@@ -242,14 +270,14 @@ async def sign_out(user: User = Depends(current_user), db: Session = Depends(get
     return {"ok": True, "remote_revoked": revoked}
 
 class OAuthProvider(BaseModel):
-    provider: str = Field(pattern="^(google|apple)$")
+    provider: str = Field(pattern="^(google|apple|github)$")
 
 @router.post("/oauth", dependencies=[Depends(require_same_origin)])
 async def oauth(body: OAuthProvider, user: User = Depends(current_user)):
     limit(user)
     enabled = await enabled_providers()
     if not enabled.get(body.provider):
-        raise HTTPException(409, "Enable this provider in the Supabase Auth dashboard first.")
+        raise HTTPException(409, "This sign-in provider is not enabled yet. Choose another available method.")
     for key, flow in list(flows.items()):
         if flow["expires"] < time.monotonic():
             flows.pop(key, None)

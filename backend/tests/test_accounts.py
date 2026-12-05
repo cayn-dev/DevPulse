@@ -10,6 +10,15 @@ from app.models.account import AccountIdentity, GitHubAccount
 from app.models.projects import LocalProject
 from test_ai_workspace import env
 
+@pytest.fixture(autouse=True)
+def isolated_account_state(monkeypatch):
+    monkeypatch.setattr(account, "managed_config", {})
+    monkeypatch.setattr(account, "managed_retry_at", float("inf"))
+    monkeypatch.setattr(account, "attempts", {})
+    monkeypatch.setattr(account, "flows", {})
+    monkeypatch.setattr(account, "refresh_locks", {})
+    monkeypatch.setattr(account, "provider_cache", {})
+
 def token_response():
     return {"access_token": "private-access", "refresh_token": "private-refresh", "expires_in": 3600,
             "user": {"id": "subject-123", "email": "dev@example.com", "email_confirmed_at": "now", "user_metadata": {"name": "Developer"}}}
@@ -99,3 +108,61 @@ def test_legacy_disconnect_only_removes_github_connection(env, tmp_path):
     assert db.query(User).count() == 1 and db.query(LocalProject).count() == 1
     assert db.query(OAuthConnection).count() == 0
     assert client.get("/api/me").status_code == 200
+
+
+def test_github_identity_uses_pkce_without_requesting_repository_scopes(env, monkeypatch):
+    from urllib.parse import urlparse, parse_qs
+    client, _, user = env
+    monkeypatch.setattr(account, "enabled_providers", AsyncMock(return_value={"github": True}))
+    monkeypatch.setattr(account, "config", lambda: {"url": "https://example.supabase.co"})
+    result = client.post("/api/account/oauth", json={"provider": "github"})
+    assert result.status_code == 200
+    query = parse_qs(urlparse(result.json()["url"]).query)
+    assert query["provider"] == ["github"]
+    assert query["code_challenge_method"] == ["s256"]
+    assert "scope" not in query
+    assert len(account.flows) == 1
+    assert next(iter(account.flows.values()))["user"] == user.id
+
+
+def test_blank_profile_name_does_not_call_provider(env, monkeypatch):
+    client, _, _ = env
+    remote = AsyncMock()
+    monkeypatch.setattr(account, "remote", remote)
+    result = client.patch("/api/account", json={"name": "   "})
+    assert result.status_code == 422
+    remote.assert_not_awaited()
+
+
+def test_managed_discovery_rejects_secret_keys_and_uses_fixed_host(monkeypatch):
+    import asyncio
+    import httpx
+    from unittest.mock import MagicMock
+    monkeypatch.setattr(settings, "devpulse_desktop", True)
+    monkeypatch.setattr(account, "config", lambda: {})
+    monkeypatch.setattr(account, "managed_retry_at", 0)
+    client = AsyncMock()
+    client.get.return_value = httpx.Response(200, json={"configured": True, "url": "https://example.supabase.co", "key": "sb_secret_never-distribute"})
+    wrapper = MagicMock()
+    wrapper.__aenter__.return_value = client
+    monkeypatch.setattr(httpx, "AsyncClient", lambda **kwargs: wrapper)
+    asyncio.run(account.discover_managed_config())
+    assert account.managed_config == {}
+    assert client.get.await_args.args[0] == "https://devpulse-workspace-cayn176.vercel.app/api/account-gateway?route=configuration"
+    monkeypatch.setattr(account, "managed_retry_at", 0)
+    client.get.return_value = httpx.Response(200, json={"configured": True, "url": "https://example.supabase.co", "key": "sb_publishable_" + "a" * 40})
+    asyncio.run(account.discover_managed_config())
+    assert account.managed_config["url"] == "https://example.supabase.co"
+
+
+def test_revoked_account_session_does_not_remove_local_projects(env, monkeypatch, tmp_path):
+    client, db, user = env
+    account.store(db, user, token_response())
+    db.add(LocalProject(user_id=user.id, name="Retained", description="", path=str(tmp_path)))
+    db.commit()
+    monkeypatch.setattr(account, "config", lambda: {"url": "https://example.supabase.co", "key": "sb_publishable_" + "a" * 40})
+    monkeypatch.setattr(account, "enabled_providers", AsyncMock(return_value={"github": True}))
+    monkeypatch.setattr(account, "remote", AsyncMock(side_effect=HTTPException(401, "Session expired.")))
+    result = client.get("/api/account")
+    assert result.status_code == 200 and result.json()["account"] is None
+    assert db.query(LocalProject).count() == 1 and db.query(OAuthConnection).count() == 1

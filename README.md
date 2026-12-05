@@ -35,7 +35,7 @@ Interfaccia nera e bianca con vetro discreto, contrasto neutro e una home dedica
 - Ricerca di VS Code in PATH, registro e installazioni Windows; selezione manuale nelle preferenze.
 - Installer NSIS personalizzato, percorso selezionabile, collegamento desktop facoltativo e conservazione del profilo.
 
-[Storico delle versioni](CHANGELOG.md) · [Configurare gli account](docs/ACCOUNTS.md) · [Aggiornamenti e pubblicazione](docs/RELEASES.md) · [Stato e verifiche della consegna](docs/OVERHAUL.md)
+[Storico delle versioni](CHANGELOG.md) · [Configurare gli account](docs/ACCOUNTS.md) · [Attivazione del publisher Windows](docs/WINDOWS-PUBLISHER.md) · [Aggiornamenti e pubblicazione](docs/RELEASES.md) · [Stato e verifiche della consegna](docs/OVERHAUL.md)
 
 ## Il workspace
 

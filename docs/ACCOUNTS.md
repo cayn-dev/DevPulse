@@ -1,34 +1,65 @@
-# Account DevPulse e GitHub
+# Account DevPulse: attivazione del servizio
 
-Il workspace locale è indipendente dall’identità DevPulse e dall’account GitHub attivo. Accedere a DevPulse non richiede GitHub. L’autenticazione non sincronizza i file locali nel cloud.
+L'identità DevPulse è separata dai permessi GitHub e dai file del workspace. Il login non carica o sincronizza automaticamente i progetti nel cloud.
 
-## Provider DevPulse
+## Stato attuale
 
-Aprire Account → Account provider setup. Inserire URL HTTPS del progetto Supabase e una chiave publishable o anon. Chiavi secret o service-role non sono accettate. Il backend supporta anche SUPABASE_URL e SUPABASE_PUBLISHABLE_KEY; la configurazione salvata nell’app ha precedenza.
+Il codice supporta email/password, conferma con codice, recupero password e OAuth Google, Apple e GitHub. I test verificano i contratti e la protezione delle sessioni con risposte simulate del provider. Il progetto Supabase gestito, SMTP e i provider social devono ancora essere attivati e provati con account reali. Nessun login non configurato è presentato come connesso.
 
-La configurazione è opzionale. Senza un progetto attivo il workspace resta utilizzabile. Questa release non include un progetto Supabase pubblico gestito da Cayn.
+## Configurazione centralizzata
 
-In Supabase Auth:
-1. Abilitare email/password e conferma email; configurare SMTP per la produzione.
-2. Includere il codice email (template Token) nelle email di conferma e recupero. L’app verifica il codice e imposta una nuova password senza usare token in frammenti URL.
-3. Per Google abilitare il provider con client ID e secret nel dashboard Supabase.
-4. Per Apple configurare Services ID, Team ID, Key ID e chiave privata nel dashboard del provider. Questi segreti non appartengono al pacchetto desktop. Rinnovare il secret secondo le scadenze Apple.
-5. Autorizzare il callback desktop http://127.0.0.1:*/api/account/callback**. Il server locale usa una porta libera a ogni avvio. Su backend web usare l’URL HTTPS fisso effettivo.
+Un amministratore configura un unico progetto Supabase per DevPulse. Gli utenti dell'app non devono creare progetti Supabase o inserire chiavi.
 
-OAuth usa un verificatore PKCE nel backend e un flusso casuale valido dieci minuti, vincolato al proprietario del workspace e consumabile una volta. Il browser riceve solo la conferma; i token rimangono cifrati nel database locale con la chiave protetta dal sistema operativo. Password mai salvate. Il refresh della sessione avviene nel backend.
+Nel progetto Vercel del workspace configurare:
 
-Il logout rimuove la sessione DevPulse locale e tenta la revoca remota. Se il provider non risponde, l’app lo indica. Progetti e GitHub restano disponibili.
+| Variabile server | Contenuto |
+| --- | --- |
+| SUPABASE_URL | URL HTTPS del progetto Supabase |
+| SUPABASE_PUBLISHABLE_KEY | Chiave publishable, oppure la vecchia anon; mai secret/service-role |
+| DEVPULSE_WEB_SESSION_KEY | 32 byte casuali codificati Base64, conservati solo sul server |
 
-## GitHub
+Il gateway è api/account-gateway.mjs. Le sessioni web sono cifrate in cookie Secure/HttpOnly, con scadenza, controllo Origin sulle scritture e refresh sul server. Password e token del provider non sono restituiti al JavaScript dell'interfaccia. Il callback usa PKCE e un cookie di flusso valido dieci minuti.
 
-Settings → GitHub accounts mostra collegamenti salvati e account attivo. Connect account supporta token personale e flusso dispositivo. OAuth web usa PKCE e controllo del cookie di stato.
+L'app desktop scopre URL e chiave **pubblica** da /api/account-gateway?route=configuration sull'host DevPulse prestabilito. Questi due dati sono pubblicabili per progetto del provider: non sono la chiave privata dell'AI. L'app rifiuta chiavi secret/service-role e host diversi da Supabase. Il backend conserva i token desktop cifrati con la chiave protetta dal sistema operativo.
 
-Use account verifica il token e aggiorna la connessione usata dalle richieste repository. I token non vengono restituiti al renderer. Disconnect elimina solamente la credenziale selezionata; per revocarla anche su GitHub aprire Settings → Applications o Personal access tokens. Cache, task e progetti rimangono locali.
+La configurazione desktop esplicita, in Account → Advanced → Custom account provider, resta disponibile per installazioni autonome. SUPABASE_URL e SUPABASE_PUBLISHABLE_KEY nel backend sono un'alternativa; il file account-provider.json ha precedenza.
 
-Organizzazioni e repository private dipendono dai permessi concessi, dalle policy SSO e dalla scadenza del token. Nessuna autorizzazione aggiuntiva è presunta.
+## Passaggi personali del proprietario
 
-## Verifiche
+1. Accedere o registrarsi su [Supabase](https://supabase.com/dashboard/sign-in), verificare l'email e creare il progetto DevPulse. Conservare personalmente password, codici di recupero e MFA. Il progetto può iniziare sul piano gratuito; costi o abbonamenti aggiuntivi vanno valutati dal proprietario.
+2. Per inviare email a utenti esterni, attivare un servizio SMTP e verificare un dominio posseduto tramite DNS. Il servizio email predefinito Supabase è limitato agli indirizzi dei membri del progetto e non è un servizio di produzione. Non disabilitare la conferma email per aggirare questo requisito.
+3. Per Google, accedere alla console Google Cloud, configurare il consenso OAuth, il client Web e gli eventuali requisiti di pubblicazione/verifica.
+4. Per Apple, avere l'account Apple Developer appropriato, configurare Sign in with Apple, Services ID e dominio, e gestire le chiavi e la loro scadenza. La registrazione o l'eventuale costo richiedono l'intervento del proprietario.
+5. Per GitHub, registrare l'app OAuth nell'account cayn-dev. Il login identifica l'utente; l'accesso ai repository resta una connessione separata con i propri permessi.
 
-I test automatici verificano isolamento, protezione dei token, conservazione dei dati, callback monouso, PKCE, validazione e origini delle richieste. Login Google/Apple, email e recupero reale richiedono un progetto Supabase e credenziali dei provider: non sono certificati da risposte simulate nei test.
+I secret OAuth e SMTP si inseriscono direttamente nel dashboard Supabase. Non vanno in chat, nel frontend, nell'installer o nel repository. La chiave privata dell'AI resta nel backend del servizio AI; un'eventuale chiave già esposta va revocata e sostituita nel gestore dei segreti.
 
-Riferimenti: [password auth](https://supabase.com/docs/guides/auth/passwords), [PKCE](https://supabase.com/docs/guides/auth/sessions/pkce-flow), [Apple](https://supabase.com/docs/guides/auth/social-sign-in/auth-apple).
+## Configurazione pronta da applicare
+
+config/accounts/auth.json contiene URL del sito, callback consentiti, conferma email, lunghezza minima password e template. I template sono disponibili anche separatamente in confirmation.html e recovery.html: includono il codice {{ .Token }} che l'app verifica senza token nel frammento URL.
+
+Anteprima delle impostazioni (non cambia il progetto):
+
+~~~powershell
+node scripts/configure-accounts.mjs PROJECT_REF
+~~~
+
+Con un token di gestione già disponibile nell'ambiente locale SUPABASE_ACCESS_TOKEN, aggiungere --apply per applicare e rileggere i valori. Il comando preserva i redirect già registrati e non stampa i secret del progetto. In alternativa copiare le impostazioni nei rispettivi campi del dashboard.
+
+I callback delle app Google, Apple e GitHub puntano al callback mostrato da Supabase, https://PROJECT_REF.supabase.co/auth/v1/callback. La allow list Supabase contiene il ritorno HTTPS al gateway DevPulse e il callback locale con porta variabile. Non aggiungere wildcard su domini esterni.
+
+Dopo aver salvato le variabili Vercel, eseguire un nuovo deployment. Verificare che /api/account-gateway mostri configured:true e che compaiano solo i provider attivati.
+
+## Verifica prima di dichiarare stabile
+
+- Registrazione di un indirizzo esterno al team; ricezione e verifica codice; login e logout.
+- Password errata, codice errato/scaduto, recupero password e nuova autenticazione.
+- Google, Apple e GitHub da browser e desktop; annullamento, scadenza e riuso del callback.
+- Refresh e revoca delle sessioni; assenza di password e token nei log, nel frontend e nelle risposte API.
+- Conservazione di file, progetti e connessioni repository dopo logout.
+
+## Collegamenti GitHub
+
+Settings → GitHub accounts gestisce le connessioni repository. Scollegare una credenziale conserva i progetti e il profilo locale. Per revocarla anche su GitHub usare Settings → Applications o Personal access tokens. Repository private e organizzazioni dipendono dai permessi e dalle policy SSO concessi dall'utente.
+
+Fonti: [SMTP](https://supabase.com/docs/guides/auth/auth-smtp), [template email](https://supabase.com/docs/guides/auth/auth-email-templates), [redirect](https://supabase.com/docs/guides/auth/redirect-urls), [PKCE](https://supabase.com/docs/guides/auth/sessions/pkce-flow), [Google](https://supabase.com/docs/guides/auth/social-sign-in/auth-google), [Apple](https://supabase.com/docs/guides/auth/social-sign-in/auth-apple), [GitHub](https://supabase.com/docs/guides/auth/social-sign-in/auth-github).

@@ -2,6 +2,33 @@
 
 Le versioni pubblicate sono immutabili. Ogni nuova release include note, installer online, installer offline, archivio portatile e checksum della stessa build. I prerequisiti esterni e le verifiche non completate sono indicati esplicitamente.
 
+## [Unreleased] — preparazione della versione stabile
+
+### Novità
+
+- Gateway account web con cookie cifrati HttpOnly, accesso email/password, verifica email, recupero password e OAuth PKCE.
+- Configurazione centralizzata degli account per il desktop e login GitHub come identità separata dai permessi repository.
+- Template email DevPulse, impostazioni Supabase riproducibili e guida dei passaggi riservati al proprietario.
+
+### Correzioni
+
+- Il profilo conserva il nome corrente; nomi vuoti non vengono inviati al provider.
+- Sessioni account revocate vengono rimosse senza cancellare progetti o connessioni GitHub.
+- Il workspace resta accessibile quando il servizio account non è ancora configurato.
+
+### Verifiche
+
+- 53 test backend passati, inclusi callback GitHub, configurazione gestita e conservazione dei dati dopo revoca.
+- 9 test gateway passati, inclusi Origin, cookie cifrati, PKCE, refresh, verifica email e recupero password.
+- Build TypeScript/Vite completata; 2 test dei file e repository web passati; endpoint pubblicato e schermata account controllati nella preview.
+- I test del servizio account usano un provider simulato e non certificano la disponibilità dei provider reali.
+
+### Limiti
+
+- Progetto Supabase, SMTP e client OAuth in attesa della registrazione e degli accessi del proprietario.
+- Nessuna nuova release Windows pubblicata; firma del publisher e verifiche finali di installazione ancora da completare.
+- Questa voce non equivale al rilascio di v1.0 stabile.
+
 ## [0.5.0] — 2026-11-28
 
 ### Novità

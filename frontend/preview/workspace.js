@@ -91,6 +91,11 @@ import { repositoryRequest } from './repositories.js'
   window.fetch = async (input,init={}) => {
     const u=new URL(input instanceof Request?input.url:input,location.href)
     if (u.origin!==location.origin || !/^\/(api|auth)\//.test(u.pathname) || u.pathname==='/api/hosted-chat') return native(input,init)
+    if(u.pathname==='/api/account'||u.pathname.startsWith('/api/account/')){
+      const gateway=new URL('/api/account-gateway',location.origin)
+      gateway.searchParams.set('route',u.pathname.slice('/api/account'.length).replace(/^\//,''))
+      return native(gateway,{...init,credentials:'same-origin',cache:'no-store'})
+    }
     if(u.pathname.startsWith('/api/vercel/') && !sample){
       const gateway=new URL('/api/vercel-gateway',location.origin)
       gateway.search=u.search
