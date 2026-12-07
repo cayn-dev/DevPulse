@@ -1,4 +1,4 @@
-import {createCipheriv,createDecipheriv,randomBytes,createHash} from 'node:crypto'
+import {createCipheriv,createDecipheriv,randomBytes,createHash,createHmac} from 'node:crypto'
 const sessionName='__Host-devpulse-account',flowName='__Host-devpulse-account-flow'
 function fail(status,message){throw Object.assign(Error(message),{status})}
 function config(){
@@ -10,7 +10,7 @@ function config(){
  if(!valid)fail(503,'The account service needs a publishable key.')
  return {url,key}
 }
-function encryptionKey(){const k=Buffer.from(process.env.DEVPULSE_WEB_SESSION_KEY||'','base64');if(k.length!==32)fail(503,'The account service is not ready.');return k}
+function encryptionKey(){const master=Buffer.from(process.env.DEVPULSE_WEB_SESSION_KEY||'','base64');if(master.length!==32)fail(503,'The account service is not ready.');return createHmac('sha256',master).update('devpulse/account-gateway/session/v1').digest()}
 function seal(data,name=sessionName){const iv=randomBytes(12),c=createCipheriv('aes-256-gcm',encryptionKey(),iv);c.setAAD(Buffer.from(name));const v=Buffer.concat([iv,Buffer.alloc(16),c.update(JSON.stringify(data),'utf8'),c.final()]);c.getAuthTag().copy(v,12);const result=v.toString('base64url');if(result.length>3700)fail(502,'The provider returned an oversized session.');return result}
 function unseal(req,name){const value=(req.headers.cookie||'').split(/;\s*/).find(x=>x.startsWith(name+'='))?.slice(name.length+1);if(!value)return null;try{const b=Buffer.from(value,'base64url'),c=createDecipheriv('aes-256-gcm',encryptionKey(),b.subarray(0,12));c.setAAD(Buffer.from(name));c.setAuthTag(b.subarray(12,28));const data=JSON.parse(Buffer.concat([c.update(b.subarray(28)),c.final()]));return data.until>Date.now()?data:null}catch{return null}}
 function cookie(res,name,value,age){const line=name+'='+value+'; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age='+age;const prior=res.getHeader('Set-Cookie');res.setHeader('Set-Cookie',[...(Array.isArray(prior)?prior:prior?[prior]:[]),line])}

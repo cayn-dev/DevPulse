@@ -25,7 +25,8 @@ Le versioni pubblicate sono immutabili. Ogni nuova release include note, install
 
 ### Limiti
 
-- Progetto Supabase, SMTP e client OAuth in attesa della registrazione e degli accessi del proprietario.
+- Progetto Supabase DevPulse Accounts creato in Europa; URL del sito e callback web/desktop configurati. SMTP e credenziali OAuth Google, Apple e GitHub non sono ancora attivi.
+- Variabili Supabase in Vercel Production e prova live dei login ancora da completare.
 - Nessuna nuova release Windows pubblicata; firma del publisher e verifiche finali di installazione ancora da completare.
 - Questa voce non equivale al rilascio di v1.0 stabile.
 

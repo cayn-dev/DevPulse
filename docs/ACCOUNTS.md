@@ -16,9 +16,9 @@ Nel progetto Vercel del workspace configurare:
 | --- | --- |
 | SUPABASE_URL | URL HTTPS del progetto Supabase |
 | SUPABASE_PUBLISHABLE_KEY | Chiave publishable, oppure la vecchia anon; mai secret/service-role |
-| DEVPULSE_WEB_SESSION_KEY | 32 byte casuali codificati Base64, conservati solo sul server |
+| DEVPULSE_WEB_SESSION_KEY | chiave Base64 già configurata come segreto server su Vercel Production; il gateway account ne deriva una chiave separata |
 
-Il gateway è api/account-gateway.mjs. Le sessioni web sono cifrate in cookie Secure/HttpOnly, con scadenza, controllo Origin sulle scritture e refresh sul server. Password e token del provider non sono restituiti al JavaScript dell'interfaccia. Il callback usa PKCE e un cookie di flusso valido dieci minuti.
+Il gateway è api/account-gateway.mjs. Le sessioni web sono cifrate in cookie Secure/HttpOnly, con scadenza, controllo Origin sulle scritture e refresh sul server. La chiave account è derivata con un dominio separato dalla chiave master Vercel; ruotare la chiave master invalida le sessioni attive. Password e token del provider non sono restituiti al JavaScript dell'interfaccia. Il callback usa PKCE e un cookie di flusso valido dieci minuti.
 
 L'app desktop scopre URL e chiave **pubblica** da /api/account-gateway?route=configuration sull'host DevPulse prestabilito. Questi due dati sono pubblicabili per progetto del provider: non sono la chiave privata dell'AI. L'app rifiuta chiavi secret/service-role e host diversi da Supabase. Il backend conserva i token desktop cifrati con la chiave protetta dal sistema operativo.
 
@@ -27,7 +27,7 @@ La configurazione desktop esplicita, in Account → Advanced → Custom account 
 ## Passaggi personali del proprietario
 
 1. Accedere o registrarsi su [Supabase](https://supabase.com/dashboard/sign-in), verificare l'email e creare il progetto DevPulse. Conservare personalmente password, codici di recupero e MFA. Il progetto può iniziare sul piano gratuito; costi o abbonamenti aggiuntivi vanno valutati dal proprietario.
-2. Per inviare email a utenti esterni, attivare un servizio SMTP e verificare un dominio posseduto tramite DNS. Il servizio email predefinito Supabase è limitato agli indirizzi dei membri del progetto e non è un servizio di produzione. Non disabilitare la conferma email per aggirare questo requisito.
+2. Per inviare email a utenti esterni e modificare i template OTP, attivare un servizio SMTP e verificare un dominio posseduto tramite DNS. Il servizio email predefinito Supabase è limitato agli indirizzi dei membri del progetto, non consente la personalizzazione dei template sul piano gratuito e non è un servizio di produzione. Non disabilitare la conferma email per aggirare questo requisito.
 3. Per Google, accedere alla console Google Cloud, configurare il consenso OAuth, il client Web e gli eventuali requisiti di pubblicazione/verifica.
 4. Per Apple, avere l'account Apple Developer appropriato, configurare Sign in with Apple, Services ID e dominio, e gestire le chiavi e la loro scadenza. La registrazione o l'eventuale costo richiedono l'intervento del proprietario.
 5. Per GitHub, registrare l'app OAuth nell'account cayn-dev. Il login identifica l'utente; l'accesso ai repository resta una connessione separata con i propri permessi.
@@ -37,6 +37,8 @@ I secret OAuth e SMTP si inseriscono direttamente nel dashboard Supabase. Non va
 ## Configurazione pronta da applicare
 
 config/accounts/auth.json contiene URL del sito, callback consentiti, conferma email, lunghezza minima password e template. I template sono disponibili anche separatamente in confirmation.html e recovery.html: includono il codice {{ .Token }} che l'app verifica senza token nel frammento URL.
+
+L’URL del sito e i callback web/desktop sono già stati salvati nel progetto Supabase DevPulse Accounts.
 
 Anteprima delle impostazioni (non cambia il progetto):
 
