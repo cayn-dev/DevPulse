@@ -23,8 +23,8 @@ For a code change, attach existing file paths and inspect the proposed diff. Con
 In **Agents**, verify the provider before opening a conversation. Open a local project to import supported session history or create a session. Models, usage and account details appear when returned by the runtime.
 
 - **Codex** requires the official Codex CLI on PATH. Verify the connection, use official sign-in if needed, then verify again. Thread history comes from Codex App Server. [Codex App Server](https://learn.chatgpt.com/docs/app-server)
-- **Claude Agent** uses the Anthropic Agent SDK with an Anthropic API key. Save that credential under Claude API before verification. The SDK lists supported sessions for the selected project. [Claude Agent SDK](https://code.claude.com/docs/en/agent-sdk/overview)
-- **Cursor Agent** requires the Cursor CLI and its authentication. Session loading, modes and models follow the runtime's ACP capabilities. Cursor Cloud and Cursor Agent use separate connections. [Cursor ACP](https://cursor.com/docs/cli/acp) · [Cursor Cloud Agent API](https://cursor.com/docs/cloud-agent/api/endpoints)
+- **Claude Agent** uses the Anthropic Agent SDK with an Anthropic Console API key. Save that credential under Claude API before verification. API usage is billed separately from a claude.ai/Claude Code subscription; DevPulse does not collect or reuse Claude account passwords or subscription tokens. The SDK lists supported sessions for the selected project. [Claude Agent SDK](https://code.claude.com/docs/en/agent-sdk/overview) · [Anthropic authentication rules](https://code.claude.com/docs/en/legal-and-compliance)
+- **Cursor Agent** requires the Cursor CLI (`agent`) and its authentication. On Windows, install the CLI from PowerShell, reopen DevPulse, then run `agent login`. ACP session loading, modes and models follow the runtime's advertised capabilities. Cursor Cloud and Cursor Agent use separate connections. [Cursor CLI](https://cursor.com/cli) · [Cursor Cloud Agent API](https://cursor.com/docs/cloud-agent/api/endpoints)
 
 ## GitHub
 
@@ -37,6 +37,8 @@ For OAuth in the browser build, register the exact callback shown on Connect and
 ## Credential storage
 
 Provider key forms submit credentials directly to the backend. Saved connections return status and model metadata. The desktop backend encrypts keys and stores its encryption material using Windows account protection. The source build reads protected settings from the backend environment. Keep private application keys on a server you control when distributing binaries to other people. A packaged backend runs on the recipient's machine.
+
+Agent histories remain in the local DevPulse workspace. DevPulse can import history that an installed provider runtime exposes for the selected project; it does not mirror every chat across Codex, Claude, and Cursor or synchronize local project files between devices.
 
 For a server-owned API credential, configure `SERVER_AI_GITHUB_LOGIN` and the matching provider key and model in `backend/.env`. The supported names are `OPENAI_API_KEY`, `OPENAI_MODEL`, `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` and `CURSOR_API_KEY`. Remove a saved user connection in Integration Manager and revoke a compromised credential in the provider's account dashboard.
 

@@ -42,7 +42,7 @@ Interfaccia nera e bianca con vetro discreto, contrasto neutro e una home dedica
 | Area | Cosa puoi fare |
 |---|---|
 | Progetti e codice | Aprire o clonare una cartella, cercare e modificare file in Monaco, esaminare differenze e aprire il progetto in VS Code. |
-| Agenti e conversazioni | Collegare Codex App Server, Claude Agent SDK e Cursor ACP, selezionare un modello disponibile e gestire sessioni, streaming e approvazioni. |
+| Agenti e conversazioni | Collegare Codex App Server, Claude Agent SDK con chiave API Anthropic (fatturata separatamente dall’abbonamento Claude) e Cursor ACP; gestire sessioni, streaming e approvazioni. Le cronologie importate dipendono da ciò che ogni runtime espone. |
 | DevPulse AI | Interrogare il workspace, usare Ollama locale o provider API, esaminare proposte di modifica e confermare la pubblicazione su GitHub. |
 | Git e repository | Controllare modifiche, commit e branch, isolare progetti in worktree e consultare pull request, issue e GitHub Actions. |
 | Tasks e Automation | Organizzare il lavoro per stato, priorità, scadenza e progetto, leggere lo storico e avviare workflow locali con conferma. |

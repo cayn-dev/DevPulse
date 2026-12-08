@@ -2,6 +2,17 @@
 
 Data: 28 novembre 2026. Repository: cayn-dev/DevPulse. Architettura mantenuta: Electron 45, React/TypeScript, FastAPI/SQLAlchemy e installer NSIS personalizzato.
 
+## Verifica successiva — 8 dicembre 2026
+
+Questa verifica aggiorna lo stato dei servizi dopo la pubblicazione della 0.5.0; non costituisce una release stabile.
+
+- Account pubblico: endpoint configurato; email, Google e GitHub risultano attivi. L’accesso email è riuscito sulla preview e l’indirizzo risulta verificato. L’avvio OAuth live reindirizza a Google e GitHub; non è stato completato un accesso con callback per ciascun provider. Apple resta disattivato su scelta del proprietario.
+- DevPulse AI gestita: endpoint disponibile. Non è stata inviata un’inferenza a pagamento. La chiave OpenAI condivisa in chat deve essere revocata e sostituita in Vercel Production prima del rilascio; il proprietario sta seguendo la procedura manuale.
+- Codex: handshake locale con Codex App Server riuscito, account autenticato e due modelli rilevati; non è stato inviato alcun prompt.
+- Claude e Cursor: Claude Code CLI è presente, ma il runtime DevPulse Claude usa l’Anthropic Agent SDK con API key separata e non è stato provato con una chiave. Cursor Agent CLI non è installato in questo ambiente, quindi non è stato possibile verificare l’ACP live.
+- Verifiche automatiche: 53 test backend e 19 test Node superati. Lint frontend con esito positivo e avvisi; build frontend completata con avviso sui chunk dell’editor superiori a 500 kB.
+- Distribuzione: GitHub pubblica ancora la 0.5.0; non esiste tag v1.0.0. Gli installer diretti restano non firmati. La pubblicazione Microsoft Store è rinviata al passaggio finale richiesto dal proprietario.
+
 ## Risultato
 
 L’interfaccia usa nero OLED, bianco e grigi neutri. Vetro e riflessi sono concentrati su navigazione e ripresa del progetto; gli altri contenuti mantengono superfici semplici. Sono stati rimossi gli accenti blu/viola, incluso il selettore del colore. Il tema chiaro resta disponibile e neutro. Il codice conserva l’evidenziazione della sintassi nell’editor.
