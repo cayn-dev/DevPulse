@@ -1,84 +1,195 @@
-<p align="center">
-  <img src="frontend/public/brand/tile.svg" width="72" alt="DevPulse logo">
-</p>
+<div align="center">
 
-<h1 align="center">DevPulse</h1>
+<img src="frontend/public/brand/tile.svg" width="96" alt="DevPulse logo">
 
-<p align="center"><strong>Il tuo workspace per sviluppare con agenti AI, codice locale e strumenti di delivery, tutto in un’unica applicazione.</strong></p>
+# DevPulse
 
-<p align="center">
-  <a href="https://github.com/cayn-dev/DevPulse/releases/download/v0.5.0/DevPulse-Setup-0.5.0-x64.exe">Scarica DevPulse per Windows</a>
-  · <a href="https://github.com/cayn-dev/DevPulse/releases">Tutte le release</a>
-  · <a href="https://devpulse-ai-cayn176.vercel.app/">Apri la preview web</a>
-</p>
+### Your development command center — code, AI agents, GitHub, tasks, and deployments in one workspace.
 
-<p align="center"><em>Versione desktop 0.5.0 · Windows x64</em></p>
+[![Windows](https://img.shields.io/badge/platform-Windows-2563eb?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/cayn-dev/DevPulse/releases)
+[![Desktop](https://img.shields.io/badge/app-Electron-1f2937?style=for-the-badge&logo=electron&logoColor=white)](#-technologies)
+[![License](https://img.shields.io/badge/license-See%20repository-059669?style=for-the-badge)](#)
 
-<p align="center">
-  <img src="docs/images/workspace-0.5.png" alt="Schermata del workspace DevPulse" width="100%">
-</p>
+<a href="https://github.com/cayn-dev/DevPulse/releases/download/v0.5.0/DevPulse-Setup-0.5.0-x64.exe"><strong>Download for Windows</strong></a> · <a href="https://github.com/cayn-dev/DevPulse/releases"><strong>View releases</strong></a> · <a href="https://devpulse-ai-cayn176.vercel.app/"><strong>Try the web preview</strong></a>
 
-## Cos’è DevPulse
+<sub>Desktop version 0.5.0 · Windows x64</sub>
 
-DevPulse è un workspace desktop pensato per riunire nello stesso ambiente il lavoro quotidiano sul software: progetti e file locali, agenti di coding, GitHub, attività e deployment. Invece di passare continuamente tra editor, terminale, dashboard e strumenti AI, puoi gestire il flusso di lavoro da un’unica interfaccia e mantenere il contesto organizzato per progetto.
+<br>
 
-L’applicazione combina un’interfaccia React/TypeScript con un backend locale. I progetti e i dati di lavoro vengono gestiti sul tuo computer; quando colleghi servizi esterni, DevPulse comunica con i provider in base alle integrazioni e alle credenziali che configuri.
+<img src="docs/images/workspace-0.5.png" alt="DevPulse workspace" width="100%">
 
-## Cosa puoi fare
+</div>
 
-- **Gestire progetti e codice:** aprire una cartella esistente o clonare un repository, esplorare e modificare file con Monaco Editor, controllare le differenze e aprire il progetto in VS Code.
-- **Collaborare con agenti AI:** collegare Codex App Server, Claude Agent SDK o Cursor ACP e seguire le conversazioni nel contesto del progetto.
-- **Usare DevPulse AI:** interrogare il workspace tramite Ollama in locale o provider API compatibili; esaminare le modifiche proposte e confermare la pubblicazione su GitHub.
-- **Lavorare con GitHub e Git:** consultare repository, pull request, issue e GitHub Actions; controllare branch e commit e isolare il lavoro tramite worktree.
-- **Organizzare task e automazioni:** tenere traccia di attività, priorità, scadenze e stato, consultare lo storico e avviare workflow locali con conferma.
-- **Seguire i deployment:** collegare Vercel per consultare build e log, avviare o ripetere deployment, annullare build in corso e gestire le variabili d’ambiente senza esporre i valori segreti.
-- **Personalizzare il workspace:** usare la ricerca rapida con `Ctrl+K`, scegliere tema chiaro, scuro o di sistema e adattare densità e movimento dell’interfaccia.
+<br>
 
-## Un flusso di lavoro, dal progetto al deployment
+## 🚀 What is DevPulse?
 
-1. Apri o crea un progetto e collega il repository GitHub, se necessario.
-2. Scegli come lavorare: modifica il codice nell’editor integrato, aprilo in VS Code oppure avvia una conversazione con un agente compatibile.
-3. Esamina le modifiche, il branch e lo stato del lavoro; organizza i prossimi passi con task e automazioni.
-4. Quando sei pronto, consulta le informazioni del deployment e avvia l’operazione desiderata tramite l’integrazione Vercel.
+**DevPulse is an integrated desktop workspace for developers who want to move from idea to deployment without losing context.**
 
-Le integrazioni sono opzionali: puoi usare le funzioni locali senza collegare tutti i servizi. Le funzionalità disponibili dipendono dagli strumenti installati, dai provider configurati e dai permessi concessi.
+It brings local projects, AI coding agents, GitHub workflows, tasks, automation, and Vercel deployments into a focused, connected environment. Instead of scattering the work across multiple tools and browser tabs, DevPulse gives every project a central place for code, conversations, repository activity, and delivery.
 
-## Agenti e integrazioni
+The application combines a polished React and TypeScript interface with a local FastAPI backend. It runs on your Windows computer, keeps your workspace data close to you, and connects to GitHub, AI providers, and deployment services only through the integrations you choose to configure.
 
-DevPulse supporta diversi modi di lavorare con gli strumenti AI e i servizi di sviluppo:
+> Build locally. Collaborate with agents. Ship with confidence.
 
-| Integrazione | Utilizzo |
-|---|---|
-| Codex App Server | Collegare Codex e lavorare con le conversazioni dell’agente. |
-| Claude Agent SDK | Usare Claude tramite SDK e una chiave API Anthropic; la fatturazione API è separata dall’abbonamento Claude. |
-| Cursor ACP | Collegare Cursor tramite il protocollo ACP. |
-| Ollama e provider API | Configurare il modello usato da DevPulse AI, anche con modelli eseguiti localmente tramite Ollama. |
-| GitHub | Accedere a repository e funzioni GitHub con le autorizzazioni configurate. |
-| Vercel | Consultare e gestire build e deployment dei progetti collegati. |
+---
 
-Le guide di configurazione sono disponibili in [AI_INTEGRATIONS.md](docs/AI_INTEGRATIONS.md). Per le impostazioni degli account DevPulse consulta [ACCOUNTS.md](docs/ACCOUNTS.md).
+## ✨ One Workspace. A Complete Workflow.
 
-## Privacy e controllo
+<table>
+<tr>
+<td width="50%" valign="top">
 
-DevPulse è progettato per mantenere sul computer il backend e i dati locali del workspace. Le credenziali dei servizi collegati vengono gestite dall’app e i valori Secret delle variabili d’ambiente Vercel non vengono mostrati nell’interfaccia. Le operazioni verso servizi esterni richiedono le integrazioni e i permessi corrispondenti; prima di concedere accesso, verifica sempre gli scope richiesti dal provider.
+### 🗂️ Projects & Code
 
-Per maggiori informazioni consulta la [documentazione sulla sicurezza](docs/SECURITY.md).
+Open a folder or clone a repository, explore files, edit code with Monaco Editor, inspect diffs, and jump into VS Code without leaving your workflow.
 
-## Preview web
+</td>
+<td width="50%" valign="top">
 
-Puoi visitare [DevPulse AI Web](https://devpulse-ai-cayn176.vercel.app/) per provare la chat e visualizzare la preview nel browser. La preview include un workspace di esempio isolato e permette di esplorare alcune operazioni locali simulate nel browser: non sostituisce l’app desktop né dà accesso ai file del tuo computer.
+### 🤖 Coding Agents
 
-## Documentazione
+Connect Codex App Server, Claude Agent SDK, or Cursor ACP. Keep agent conversations close to the project and continue work with the right context.
 
-- [Storico delle versioni](CHANGELOG.md)
-- [Integrazioni AI e sincronizzazione](docs/AI_INTEGRATIONS.md)
-- [Account DevPulse](docs/ACCOUNTS.md)
-- [Sicurezza e gestione dei dati](docs/SECURITY.md)
-- [Architettura del progetto](docs/ARCHITECTURE.md)
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
 
-## Sviluppo
+### 🧠 DevPulse AI
 
-Per avviare DevPulse dai sorgenti sono richiesti Node.js 24, npm, Git e Python 3.13. Su Windows, dalla cartella del repository:
+Ask questions about your workspace, use a local Ollama model or an API provider, review proposed changes, and confirm GitHub publishing from a guided interface.
+
+</td>
+<td width="50%" valign="top">
+
+### 🔀 Git & GitHub
+
+Manage commits and branches, inspect pull requests and issues, monitor GitHub Actions, and isolate work with Git worktrees.
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+### ✅ Tasks & Automation
+
+Organize work by status, priority, deadline, and project. Review history and start local workflows only after explicit confirmation.
+
+</td>
+<td width="50%" valign="top">
+
+### ☁️ Deployment
+
+Connect Vercel to inspect builds and logs, start or retry deployments, cancel active builds, and manage environment variables without revealing secret values.
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+### ⚡ Fast Navigation
+
+Jump anywhere with `Ctrl+K`, compress the sidebar, or switch between light, dark, and system themes.
+
+</td>
+<td width="50%" valign="top">
+
+### 🎛️ Your Interface
+
+Tailor density and motion, keep your preferred layout, and move through project, agent, task, and deployment views with less friction.
+
+</td>
+</tr>
+</table>
+
+---
+
+## 🧭 From Local Project to Deployment
+
+```mermaid
+flowchart LR
+    A[Open or clone a project] --> B[Explore and edit code]
+    B --> C{Choose your workflow}
+    C --> D[DevPulse AI]
+    C --> E[Codex]
+    C --> F[Claude]
+    C --> G[Cursor]
+    D --> H[Review changes]
+    E --> H
+    F --> H
+    G --> H
+    H --> I[Commit and sync with GitHub]
+    I --> J[Deploy with Vercel]
+    J --> K[Monitor builds and logs]
+```
+
+1. **Open or create a project** and connect its repository when needed.
+2. **Choose how to work:** edit in Monaco, continue in VS Code, or start an agent conversation.
+3. **Review changes and repository state** before committing or publishing.
+4. **Organize the remaining work** with tasks, priorities, deadlines, and automation history.
+5. **Deploy through Vercel** and monitor build output directly from the workspace.
+
+Integrations are optional. Local project and workspace features remain available without connecting every service.
+
+---
+
+## 🤝 Connected Tools
+
+| Integration | What it enables |
+|:--|:--|
+| **GitHub** | Repository access, branches, commits, pull requests, issues, and GitHub Actions. |
+| **Codex App Server** | Coding agent conversations and project-aware workflows. |
+| **Claude Agent SDK** | Agent workflows through Anthropic's API. API usage is billed separately from a Claude subscription. |
+| **Cursor ACP** | Connect Cursor-compatible agent capabilities through ACP. |
+| **Ollama** | Run supported AI models locally for DevPulse AI. |
+| **API providers** | Use compatible AI providers configured in the workspace. |
+| **Vercel** | Inspect deployments and logs and manage supported build operations. |
+
+Guides:
+
+- [AI integrations and provider setup](docs/AI_INTEGRATIONS.md)
+- [DevPulse account configuration](docs/ACCOUNTS.md)
+- [Security and data protection](docs/SECURITY.md)
+
+---
+
+## 🔐 Local-first, Permission-aware
+
+DevPulse keeps the backend and workspace data on your Windows computer. Credentials and integration settings are managed by the app, while secret environment variable values are intentionally not displayed in the interface.
+
+Every external integration uses the permissions you configure. Before granting access, check the provider's requested scopes and account permissions. DevPulse is designed to give you a clear view of connected services and keep local project operations under your control.
+
+For implementation and security details, read [SECURITY.md](docs/SECURITY.md).
+
+---
+
+## 🌐 Try It in the Browser
+
+[**Open DevPulse AI Web**](https://devpulse-ai-cayn176.vercel.app/)
+
+The browser preview lets you explore the interface and chat experience. It includes an isolated example workspace with simulated local operations:
+
+- No direct access to your computer's files
+- A safe environment for exploring the product experience
+- Easy installation as a web app from supported Chromium browsers
+- Desktop DevPulse for the complete local and integration workflow
+
+> The web preview is designed for discovery. The desktop application is the full development workspace.
+
+---
+
+## 🛠️ Development
+
+### Requirements
+
+- Node.js 24
+- npm
+- Git
+- Python 3.13
+- Windows PowerShell for the commands below
+
+### Run from Source
 
 ```powershell
 py -3.13 -m venv backend/.venv
@@ -89,9 +200,21 @@ npm.cmd run build:frontend
 npm.cmd run desktop:dev
 ```
 
-Per avviare la versione web di sviluppo usa `./start.ps1` e visita `http://127.0.0.1:5173/connect`. Configura i valori privati in `backend/.env` o tramite le integrazioni dell’app.
+### Run the Web Interface
 
-### Test e build
+```powershell
+.\start.ps1
+```
+
+Then open:
+
+```text
+http://127.0.0.1:5173/connect
+```
+
+Private values can be configured in `backend/.env` or through the application's integration settings.
+
+### Tests and Build
 
 ```powershell
 Push-Location backend
@@ -103,6 +226,41 @@ npm.cmd run desktop:dev -- --smoke-test
 npm.cmd run build:desktop
 ```
 
-## Tecnologie
+---
 
-React, TypeScript, Vite, Monaco Editor ed Electron per l’app desktop; FastAPI, SQLAlchemy, SQLite e Alembic per il backend.
+## 🧰 Technologies
+
+<div align="center">
+
+| Interface | Desktop | Backend | Data |
+|:--:|:--:|:--:|:--:|
+| React | Electron | FastAPI | SQLite |
+| TypeScript | Monaco Editor | SQLAlchemy | Alembic |
+| Vite | Windows desktop shell | Python 3.13 | Local storage |
+
+</div>
+
+TypeScript and Python make up most of the repository, with JavaScript, CSS, HTML, NSIS, and PowerShell supporting the interface and Windows distribution.
+
+---
+
+## 📚 Documentation
+
+- [Release history](CHANGELOG.md)
+- [AI integrations and synchronization](docs/AI_INTEGRATIONS.md)
+- [Accounts](docs/ACCOUNTS.md)
+- [Security](docs/SECURITY.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [API specification](docs/API_SPECIFICATION.md)
+- [Database](docs/DATABASE.md)
+- [Roadmap](docs/ROADMAP.md)
+
+---
+
+<div align="center">
+
+**DevPulse** — one pulse for the whole development flow.
+
+<a href="https://github.com/cayn-dev/DevPulse/releases">Download</a> · <a href="https://devpulse-ai-cayn176.vercel.app/">Web Preview</a> · <a href="https://github.com/cayn-dev/DevPulse/issues">Report an Issue</a>
+
+</div>
