@@ -25,8 +25,9 @@ Le versioni pubblicate sono immutabili. Ogni nuova release include note, install
 
 ### Limiti
 
-- Progetto Supabase DevPulse Accounts creato in Europa; URL del sito e callback web/desktop configurati. SMTP e credenziali OAuth Google, Apple e GitHub non sono ancora attivi.
-- Variabili Supabase in Vercel Production e prova live dei login ancora da completare.
+- Progetto Supabase DevPulse Accounts creato in Europa; callback web/desktop configurati e SMTP Resend attivo. Il flusso email/password, codice OTP e verifica dell'indirizzo è stato completato con un account reale il 2026-12-08.
+- Google e GitHub risultano configurati come provider Supabase, ma i rispettivi accessi OAuth non sono ancora stati verificati end-to-end. Apple resta disattivato su scelta del proprietario, che non dispone di un account Apple Developer.
+- Le variabili Supabase sono configurate in Vercel Production; il completamento del login email è stato osservato sulla preview pubblicata.
 - Nessuna nuova release Windows pubblicata; firma del publisher e verifiche finali di installazione ancora da completare.
 - Questa voce non equivale al rilascio di v1.0 stabile.
 
