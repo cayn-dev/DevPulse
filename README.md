@@ -1,74 +1,84 @@
-<p align="center"><img src="frontend/public/brand/tile.svg" width="72" alt="DevPulse"></p>
+<p align="center">
+  <img src="frontend/public/brand/tile.svg" width="72" alt="DevPulse logo">
+</p>
 
-# DevPulse
+<h1 align="center">DevPulse</h1>
 
-**Un workspace desktop per lavorare con progetti locali, agenti AI, GitHub e deployment.** DevPulse 0.5.0 è disponibile per Windows x64. Il backend gira sul PC e conserva le credenziali dei provider cifrate. Puoi iniziare con una cartella locale senza configurare un account.
+<p align="center"><strong>Il tuo workspace per sviluppare con agenti AI, codice locale e strumenti di delivery, tutto in un’unica applicazione.</strong></p>
 
-[Scarica l’installer Windows](https://github.com/cayn-dev/DevPulse/releases/download/v0.5.0/DevPulse-Setup-0.5.0-x64.exe) · [Pacchetto offline](https://github.com/cayn-dev/DevPulse/releases/download/v0.5.0/DevPulse-Offline-0.5.0-x64.exe) · [Versione portatile ZIP](https://github.com/cayn-dev/DevPulse/releases/download/v0.5.0/DevPulse-Portable-0.5.0-x64.zip) · [Release e checksum](https://github.com/cayn-dev/DevPulse/releases/tag/v0.5.0) · [Workspace pubblico su Vercel](https://devpulse-workspace-cayn176.vercel.app)
+<p align="center">
+  <a href="https://github.com/cayn-dev/DevPulse/releases/download/v0.5.0/DevPulse-Setup-0.5.0-x64.exe">Scarica DevPulse per Windows</a>
+  · <a href="https://github.com/cayn-dev/DevPulse/releases">Tutte le release</a>
+  · <a href="https://devpulse-ai-cayn176.vercel.app/">Apri la preview web</a>
+</p>
 
-![DevPulse 0.5 — workspace nero e bianco](docs/images/workspace-0.5.png)
+<p align="center"><em>Versione desktop 0.5.0 · Windows x64</em></p>
 
-## Usare DevPulse dal browser
+<p align="center">
+  <img src="docs/images/workspace-0.5.png" alt="Schermata del workspace DevPulse" width="100%">
+</p>
 
-Apri [DevPulse AI Web](https://devpulse-ai-cayn176.vercel.app/) per la chat. Dal menu di Edge o Chrome puoi installarla come app web. Nel workspace web puoi creare progetti, importare file di testo, salvarli e scaricarli, organizzare task e workflow, consultare repository pubbliche, usare la chat e collegare Vercel. I file e le task del workspace personale sono conservati nel browser sul dispositivo. Per aprire un checkout Git locale o eseguire le CLI di Codex, Claude e Cursor usa DevPulse Desktop.
+## Cos’è DevPulse
 
-## Installazione
+DevPulse è un workspace desktop pensato per riunire nello stesso ambiente il lavoro quotidiano sul software: progetti e file locali, agenti di coding, GitHub, attività e deployment. Invece di passare continuamente tra editor, terminale, dashboard e strumenti AI, puoi gestire il flusso di lavoro da un’unica interfaccia e mantenere il contesto organizzato per progetto.
 
-1. Scarica **DevPulse-Setup-0.5.0-x64.exe** dalla release e aprilo.
-2. Il programma scarica da GitHub il pacchetto della versione 0.5.0 e controlla il suo hash SHA-512. In caso di errore interrompe l’installazione.
-3. Si apre la procedura di installazione per il tuo utente Windows. Scegli la cartella di destinazione, completa l’installazione e avvia DevPulse dal menu Start.
-4. Per installare senza Internet, copia sul PC **DevPulse-Offline-0.5.0-x64.exe** ed eseguilo direttamente. I due percorsi installano la stessa applicazione.
-5. Per usare la versione portatile, estrai interamente **DevPulse-Portable-0.5.0-x64.zip** in una cartella dell’utente e apri **DevPulse.exe** nella cartella estratta. Il profilo e i progetti seguono le stesse regole della versione installata.
+L’applicazione combina un’interfaccia React/TypeScript con un backend locale. I progetti e i dati di lavoro vengono gestiti sul tuo computer; quando colleghi servizi esterni, DevPulse comunica con i provider in base alle integrazioni e alle credenziali che configuri.
 
-Gli eseguibili di questa release sono privi di firma Authenticode. Un criterio aziendale o Windows Application Control può impedire l’esecuzione di file senza un editore attendibile. Per verificare il download con PowerShell usa `Get-FileHash .\DevPulse-Setup-0.5.0-x64.exe -Algorithm SHA256` e confronta il risultato con `SHA256SUMS.txt` allegato alla release.
+## Cosa puoi fare
 
-## Novità 0.5.0
+- **Gestire progetti e codice:** aprire una cartella esistente o clonare un repository, esplorare e modificare file con Monaco Editor, controllare le differenze e aprire il progetto in VS Code.
+- **Collaborare con agenti AI:** collegare Codex App Server, Claude Agent SDK o Cursor ACP e seguire le conversazioni nel contesto del progetto.
+- **Usare DevPulse AI:** interrogare il workspace tramite Ollama in locale o provider API compatibili; esaminare le modifiche proposte e confermare la pubblicazione su GitHub.
+- **Lavorare con GitHub e Git:** consultare repository, pull request, issue e GitHub Actions; controllare branch e commit e isolare il lavoro tramite worktree.
+- **Organizzare task e automazioni:** tenere traccia di attività, priorità, scadenze e stato, consultare lo storico e avviare workflow locali con conferma.
+- **Seguire i deployment:** collegare Vercel per consultare build e log, avviare o ripetere deployment, annullare build in corso e gestire le variabili d’ambiente senza esporre i valori segreti.
+- **Personalizzare il workspace:** usare la ricerca rapida con `Ctrl+K`, scegliere tema chiaro, scuro o di sistema e adattare densità e movimento dell’interfaccia.
 
-Interfaccia nera e bianca con vetro discreto, contrasto neutro e una home dedicata a progetti, sessioni e connessioni. Corrette le barre di ricerca, i filtri, le percentuali nei grafici e i pulsanti dell’editor su pannelli stretti.
+## Un flusso di lavoro, dal progetto al deployment
 
-- Avvio con fasi legate all’inizializzazione reale e possibilità di riprovare dopo un errore.
-- Download Manager con avanzamento reale, pausa/ripresa quando supportate, annullamento, storico, riprova e apertura esplicita.
-- Controllo aggiornamenti all’avvio o manuale, note di rilascio, download e verifica SHA-256, installazione tramite lo stesso NSIS usato dalla release.
-- Account DevPulse separato da GitHub, tramite Supabase Auth configurabile: email, verifica, recupero password, Google e Apple con provider abilitati. Password mai conservate; token cifrati nel backend.
-- Più collegamenti GitHub per workspace. Cambiare o scollegare un account conserva progetti, task, conversazioni e dati locali.
-- Controlli periodici facoltativi per repository e deployment, storico degli esiti e notifiche Windows. Funzionano solamente con DevPulse aperto.
-- Ricerca di VS Code in PATH, registro e installazioni Windows; selezione manuale nelle preferenze.
-- Installer NSIS personalizzato, percorso selezionabile, collegamento desktop facoltativo e conservazione del profilo.
+1. Apri o crea un progetto e collega il repository GitHub, se necessario.
+2. Scegli come lavorare: modifica il codice nell’editor integrato, aprilo in VS Code oppure avvia una conversazione con un agente compatibile.
+3. Esamina le modifiche, il branch e lo stato del lavoro; organizza i prossimi passi con task e automazioni.
+4. Quando sei pronto, consulta le informazioni del deployment e avvia l’operazione desiderata tramite l’integrazione Vercel.
 
-[Storico delle versioni](CHANGELOG.md) · [Configurare gli account](docs/ACCOUNTS.md) · [Attivazione del publisher Windows](docs/WINDOWS-PUBLISHER.md) · [Aggiornamenti e pubblicazione](docs/RELEASES.md) · [Stato e verifiche della consegna](docs/OVERHAUL.md)
+Le integrazioni sono opzionali: puoi usare le funzioni locali senza collegare tutti i servizi. Le funzionalità disponibili dipendono dagli strumenti installati, dai provider configurati e dai permessi concessi.
 
-## Il workspace
+## Agenti e integrazioni
 
-| Area | Cosa puoi fare |
+DevPulse supporta diversi modi di lavorare con gli strumenti AI e i servizi di sviluppo:
+
+| Integrazione | Utilizzo |
 |---|---|
-| Progetti e codice | Aprire o clonare una cartella, cercare e modificare file in Monaco, esaminare differenze e aprire il progetto in VS Code. |
-| Agenti e conversazioni | Collegare Codex App Server, Claude Agent SDK con chiave API Anthropic (fatturata separatamente dall’abbonamento Claude) e Cursor ACP. La chat DevPulse mantiene un transcript comune; ogni provider ha una sessione nativa separata e il passaggio di contesto richiede conferma. |
-| DevPulse AI | Interrogare il workspace, usare Ollama locale o provider API, esaminare proposte di modifica e confermare la pubblicazione su GitHub. |
-| Git e repository | Controllare modifiche, commit e branch, isolare progetti in worktree e consultare pull request, issue e GitHub Actions. |
-| Tasks e Automation | Organizzare il lavoro per stato, priorità, scadenza e progetto, leggere lo storico e avviare workflow locali con conferma. |
-| Deployment | Collegare Vercel per consultare build e log, avviare o rifare deploy, annullare build attivi e gestire le variabili d’ambiente senza mostrare i valori Secret. |
-| Interfaccia | Usare la ricerca rapida con Ctrl+K, comprimere la sidebar e scegliere tema chiaro, scuro o di sistema, densità e movimento. |
+| Codex App Server | Collegare Codex e lavorare con le conversazioni dell’agente. |
+| Claude Agent SDK | Usare Claude tramite SDK e una chiave API Anthropic; la fatturazione API è separata dall’abbonamento Claude. |
+| Cursor ACP | Collegare Cursor tramite il protocollo ACP. |
+| Ollama e provider API | Configurare il modello usato da DevPulse AI, anche con modelli eseguiti localmente tramite Ollama. |
+| GitHub | Accedere a repository e funzioni GitHub con le autorizzazioni configurate. |
+| Vercel | Consultare e gestire build e deployment dei progetti collegati. |
 
-La preview apre il workspace personale del browser; dal selettore puoi aprire anche un workspace di esempio isolato. Mostra le schermate e permette di provare operazioni locali nel browser. L’app desktop usa i file, i runtime e i permessi concessi dall’utente.
+Le guide di configurazione sono disponibili in [AI_INTEGRATIONS.md](docs/AI_INTEGRATIONS.md). Per le impostazioni degli account DevPulse consulta [ACCOUNTS.md](docs/ACCOUNTS.md).
 
-## Primo messaggio e agenti
+## Privacy e controllo
 
-Nell’app desktop collega GitHub, apri **DevPulse AI** e scrivi il primo messaggio. La chiave OpenAI del servizio è custodita nel progetto Vercel del gestore. Il servizio verifica il token GitHub con GitHub e invia il messaggio, la cronologia recente e l’eventuale contesto allegato a OpenAI. Il gestore deve mantenere attiva la fatturazione del progetto OpenAI.
+DevPulse è progettato per mantenere sul computer il backend e i dati locali del workspace. Le credenziali dei servizi collegati vengono gestite dall’app e i valori Secret delle variabili d’ambiente Vercel non vengono mostrati nell’interfaccia. Le operazioni verso servizi esterni richiedono le integrazioni e i permessi corrispondenti; prima di concedere accesso, verifica sempre gli scope richiesti dal provider.
 
-In **Integration guides** scegli Codex, Claude Agent o Cursor. Segui i quattro passaggi e usa **Verifica** prima di aprire la conversazione. Le guide sono consultabili anche nella [preview](https://devpulse-workspace-cayn176.vercel.app/#/app/guides?agent=codex).
+Per maggiori informazioni consulta la [documentazione sulla sicurezza](docs/SECURITY.md).
 
-## Configurare gli strumenti
+## Preview web
 
-- Installa **Git per Windows** per usare clone, commit, branch e worktree. In **Projects** apri una cartella o crea un progetto.
-- In **Integration Manager** collega GitHub con un token fine-grained limitato alle repository necessarie oppure con il flusso dispositivo e il client ID pubblico della tua OAuth App abilitata. Per il server web è disponibile OAuth con callback e PKCE.
-- In **Agents** verifica i CLI di Codex e Cursor installati sul PC. Il Claude Agent SDK richiede una chiave API Anthropic. Modelli, informazioni account e cronologie dipendono da ciò che espone ciascun runtime.
-- Per i deployment collega un token Vercel con accesso al team e al progetto. L’app mostra l’anteprima dell’operazione prima della pubblicazione.
+Puoi visitare [DevPulse AI Web](https://devpulse-ai-cayn176.vercel.app/) per provare la chat e visualizzare la preview nel browser. La preview include un workspace di esempio isolato e permette di esplorare alcune operazioni locali simulate nel browser: non sostituisce l’app desktop né dà accesso ai file del tuo computer.
 
-[Guida ai provider e sincronizzazione](docs/AI_INTEGRATIONS.md) · [Come sono protetti i dati](docs/SECURITY.md)
+## Documentazione
 
-## Avviare dai sorgenti
+- [Storico delle versioni](CHANGELOG.md)
+- [Integrazioni AI e sincronizzazione](docs/AI_INTEGRATIONS.md)
+- [Account DevPulse](docs/ACCOUNTS.md)
+- [Sicurezza e gestione dei dati](docs/SECURITY.md)
+- [Architettura del progetto](docs/ARCHITECTURE.md)
 
-Richiede Node.js 24, npm, Git e Python 3.13. Su Windows, dalla cartella del progetto:
+## Sviluppo
+
+Per avviare DevPulse dai sorgenti sono richiesti Node.js 24, npm, Git e Python 3.13. Su Windows, dalla cartella del repository:
 
 ```powershell
 py -3.13 -m venv backend/.venv
@@ -79,9 +89,9 @@ npm.cmd run build:frontend
 npm.cmd run desktop:dev
 ```
 
-Per lo sviluppo web esegui `.\start.ps1` e apri `http://127.0.0.1:5173/connect`. I valori privati si configurano in `backend/.env` oppure nelle integrazioni dell’app.
+Per avviare la versione web di sviluppo usa `./start.ps1` e visita `http://127.0.0.1:5173/connect`. Configura i valori privati in `backend/.env` o tramite le integrazioni dell’app.
 
-## Verifiche e release
+### Test e build
 
 ```powershell
 Push-Location backend
@@ -93,14 +103,6 @@ npm.cmd run desktop:dev -- --smoke-test
 npm.cmd run build:desktop
 ```
 
-La build produce entrambi gli installer e `SHA256SUMS.txt` nella cartella `release`. Per aggiungere lo ZIP portatile allo stesso manifesto esegui `backend/.venv/Scripts/python.exe scripts/portable.py` dopo la build. Il bootstrap incorpora l’URL della versione e l’hash del pacchetto offline. Quando si pubblica una nuova versione, entrambi i file devono provenire dalla stessa build.
-
-## Pubblicazione Windows con editore verificato
-
-Per il Microsoft Store usa i tre valori di Product identity ottenuti dopo aver riservato il nome dell’app in Partner Center. Imposta `DEVPULSE_STORE_NAME`, `DEVPULSE_STORE_PUBLISHER` e `DEVPULSE_STORE_DISPLAY_NAME`, poi esegui `npm run pack:desktop` e `npm run build:store`. Carica il file APPX in Partner Center per la certificazione e la firma Microsoft.
-
-Per la distribuzione diretta su GitHub, usa un certificato Authenticode riconosciuto in CurrentUser/My. Imposta `DEVPULSE_REQUIRE_SIGNING=1`, `DEVPULSE_SIGN_CERT_SHA1` e il percorso Windows SDK `DEVPULSE_SIGNTOOL`. La build firma e verifica applicazione, disinstallatore e installer prima dei checksum. L’avviso reputazionale per un nuovo download può comparire anche con un certificato valido.
-
 ## Tecnologie
 
-React e TypeScript, Vite, Monaco Editor, Electron, FastAPI, SQLAlchemy, SQLite e Alembic. La distribuzione include l’eseguibile Python ufficiale firmato, la libreria standard e le dipendenze dell’API. NSIS gestisce il download verificato e l’installazione. I sorgenti del marchio, le versioni monocromatiche e il logo orizzontale si trovano in [frontend/public/brand](frontend/public/brand).
+React, TypeScript, Vite, Monaco Editor ed Electron per l’app desktop; FastAPI, SQLAlchemy, SQLite e Alembic per il backend.
