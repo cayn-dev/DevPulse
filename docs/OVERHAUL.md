@@ -7,11 +7,18 @@ Data: 28 novembre 2026. Repository: cayn-dev/DevPulse. Architettura mantenuta: E
 Questa verifica aggiorna lo stato dei servizi dopo la pubblicazione della 0.5.0; non costituisce una release stabile.
 
 - Account pubblico: endpoint configurato; email, Google e GitHub risultano attivi. L’accesso email è riuscito sulla preview e l’indirizzo risulta verificato. L’avvio OAuth live reindirizza a Google e GitHub; non è stato completato un accesso con callback per ciascun provider. Apple resta disattivato su scelta del proprietario.
-- DevPulse AI gestita: endpoint disponibile. Non è stata inviata un’inferenza a pagamento. La chiave OpenAI condivisa in chat deve essere revocata e sostituita in Vercel Production prima del rilascio; il proprietario sta seguendo la procedura manuale.
+- DevPulse AI gestita: endpoint disponibile. Una nuova chiave OpenAI è stata salvata in Vercel Production e il redeploy successivo risulta Ready. Non è stata inviata un’inferenza a pagamento. La revoca della chiave precedente non è stata verificata dal backend e va confermata nell’account OpenAI.
 - Codex: handshake locale con Codex App Server riuscito, account autenticato e due modelli rilevati; non è stato inviato alcun prompt.
 - Claude e Cursor: Claude Code CLI è presente, ma il runtime DevPulse Claude usa l’Anthropic Agent SDK con API key separata e non è stato provato con una chiave. Cursor Agent CLI non è installato in questo ambiente, quindi non è stato possibile verificare l’ACP live.
 - Verifiche automatiche: 53 test backend e 19 test Node superati. Lint frontend con esito positivo e avvisi; build frontend completata con avviso sui chunk dell’editor superiori a 500 kB.
 - Distribuzione: GitHub pubblica ancora la 0.5.0; non esiste tag v1.0.0. Gli installer diretti restano non firmati. La pubblicazione Microsoft Store è rinviata al passaggio finale richiesto dal proprietario.
+
+## Lavoro in corso — 8 dicembre 2026
+
+- **Conversations** ora ha una chat DevPulse condivisa. La cronologia resta nel workspace locale; Codex, Claude e Cursor mantengono sessioni native distinte. Il passaggio tra provider chiede conferma e invia fino a 24 messaggi recenti (30.000 caratteri) insieme alla richiesta successiva. Nessun trasferimento avviene al solo cambio di selezione.
+- **Vercel Environments** ora include create, replace e delete delle variabili; non mostra valori salvati e richiede un valore nuovo per sostituirli. Deployment details aggiunge l’annullamento confermato dei build ancora attivi. Le route corrispondenti sono state aggiunte anche al gateway web.
+- Build frontend TypeScript/Vite completata; moduli FastAPI importati, compilazione Python e controllo whitespace completati. Nessun test automatico è stato eseguito in questo passaggio e nessuna operazione live è stata lanciata su agenti o Vercel.
+- Queste modifiche non sono ancora in una release GitHub o in una preview Vercel. Il prodotto pubblicato resta 0.5.0; la v1.0, l’installer firmato e Microsoft Store richiedono ulteriore completamento e verifica.
 
 ## Risultato
 

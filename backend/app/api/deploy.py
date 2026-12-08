@@ -43,6 +43,8 @@ async def vercel(key, method, path, *, team="", params=None, payload=None):
             429: "Vercel rate limit reached. Try again later.",
         }.get(response.status_code, f"Vercel returned HTTP {response.status_code}. Check the project and Git integration.")
         raise HTTPException(response.status_code if response.status_code in {403, 404, 429} else 502, detail)
+    if response.status_code == 204 or not response.content:
+        return {}
     return response.json()
 
 
@@ -103,9 +105,61 @@ async def projects(auth=Depends(credentials)):
 async def environment_metadata(project: Annotated[str, Path(pattern=r"^prj_[A-Za-z0-9_-]+$")], auth=Depends(credentials)):
     key, team = auth
     data = await vercel(key, "GET", f"/v10/projects/{project}/env", team=team, params={"decrypt": "false"})
-    return [{"name": entry["key"], "targets": entry.get("target") or [], "type": entry.get("type"),
+    return [{"id": entry.get("id") or entry.get("uid"), "name": entry["key"], "targets": entry.get("target") or [], "type": entry.get("type"),
              "branch": entry.get("gitBranch"), "updated_at": entry.get("updatedAt")}
             for entry in data.get("envs", []) if entry.get("key")]
+
+
+class EnvironmentVariable(BaseModel):
+    key: str = Field(min_length=1, max_length=256, pattern=r"^[A-Za-z0-9_]+$")
+    value: SecretStr = Field(min_length=1, max_length=65536)
+    type: Literal["config", "secret"] = "secret"
+    target: list[Literal["production", "preview", "development"]] = Field(min_length=1, max_length=3)
+    gitBranch: str | None = Field(default=None, max_length=200, pattern=r"^[^\s\x00-\x1f]+$")
+
+
+class EnvironmentVariableUpdate(BaseModel):
+    value: SecretStr = Field(min_length=1, max_length=65536)
+    type: Literal["config", "secret"] = "secret"
+    target: list[Literal["production", "preview", "development"]] = Field(min_length=1, max_length=3)
+    gitBranch: str | None = Field(default=None, max_length=200, pattern=r"^[^\s\x00-\x1f]+$")
+
+
+class EnvironmentVariableDelete(BaseModel):
+    confirm: bool = False
+
+
+EnvironmentId = Annotated[str, Path(pattern=r"^[A-Za-z0-9_-]{1,200}$")]
+
+
+@router.post("/projects/{project}/environment", dependencies=write)
+async def create_environment_variable(project: Annotated[str, Path(pattern=r"^prj_[A-Za-z0-9_-]+$")], body: EnvironmentVariable, auth=Depends(credentials)):
+    key, team = auth
+    payload = {"key": body.key, "value": body.value.get_secret_value(), "type": body.type, "target": body.target}
+    if body.gitBranch:
+        payload["gitBranch"] = body.gitBranch
+    result = await vercel(key, "POST", f"/v10/projects/{project}/env", team=team, payload=[payload])
+    # Never echo Vercel's environment-variable payload, which may contain plaintext.
+    return {"ok": True, "created": len(result) if isinstance(result, list) else 1}
+
+
+@router.patch("/projects/{project}/environment/{env_id}", dependencies=write)
+async def replace_environment_variable(project: Annotated[str, Path(pattern=r"^prj_[A-Za-z0-9_-]+$")], env_id: EnvironmentId, body: EnvironmentVariableUpdate, auth=Depends(credentials)):
+    key, team = auth
+    payload = {"value": body.value.get_secret_value(), "type": body.type, "target": body.target}
+    if body.gitBranch:
+        payload["gitBranch"] = body.gitBranch
+    await vercel(key, "PATCH", f"/v9/projects/{project}/env/{env_id}", team=team, payload=payload)
+    return {"ok": True}
+
+
+@router.delete("/projects/{project}/environment/{env_id}", dependencies=write)
+async def delete_environment_variable(project: Annotated[str, Path(pattern=r"^prj_[A-Za-z0-9_-]+$")], env_id: EnvironmentId, body: EnvironmentVariableDelete, auth=Depends(credentials)):
+    if not body.confirm:
+        raise HTTPException(400, "Confirm deletion of this environment variable.")
+    key, team = auth
+    await vercel(key, "DELETE", f"/v9/projects/{project}/env/{env_id}", team=team)
+    return {"ok": True}
 
 
 def deployment_view(item, key=""):
@@ -190,3 +244,15 @@ async def redeploy(deployment: DeploymentId, body: Review, auth=Depends(credenti
     data = await vercel(key, "POST", "/v13/deployments", team=team,
                         payload={"name": original["name"], "deploymentId": deployment})
     return {"id": data["id"], "status": data.get("readyState")}
+
+
+@router.post("/deployments/{deployment}/cancel", dependencies=write)
+async def cancel_deployment(deployment: DeploymentId, body: Review, auth=Depends(credentials)):
+    if not body.confirm:
+        raise HTTPException(400, "Review and confirm the cancellation.")
+    key, team = auth
+    original = await vercel(key, "GET", "/v13/deployments/" + deployment, team=team)
+    if (original.get("readyState") or original.get("state")) in {"READY", "ERROR", "CANCELED"}:
+        raise HTTPException(409, "Only an active deployment can be canceled.")
+    result = await vercel(key, "PATCH", f"/v12/deployments/{deployment}/cancel", team=team)
+    return {"ok": True, "status": result.get("readyState", "CANCELED")}

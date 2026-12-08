@@ -137,10 +137,219 @@ class SessionBody(BaseModel):
     mode: str = Field(default="ask", max_length=40)
 
 
+class SharedConversationBody(SessionBody):
+    provider: str = "codex"
+    title: str | None = Field(default=None, max_length=160)
+
+
+class SharedSwitchBody(BaseModel):
+    provider: str
+    model: str | None = Field(default=None, max_length=160)
+    mode: str = Field(default="ask", max_length=40)
+    confirm_context: bool = False
+
+
+class SharedMessage(BaseModel):
+    text: str = Field(min_length=1, max_length=50000)
+    model: str | None = Field(default=None, max_length=160)
+    mode: str = Field(default="ask", max_length=40)
+
+
+class SharedEdit(BaseModel):
+    title: str | None = Field(default=None, min_length=1, max_length=160)
+    pinned: bool | None = None
+    archived: bool | None = None
+    hidden: bool | None = None
+
+
 def validate_options(a, model, mode):
     a.assert_connected()
     if mode not in a.capabilities["modes"] or model and not any(m["id"] == model for m in a.models):
         raise HTTPException(422, "Choose an available mode and model.")
+
+
+def shared_conversation_for(cid, owner):
+    conversation = state.conversations.get(cid)
+    if not conversation or conversation["owner"] != owner:
+        raise HTTPException(404, "Conversation not found.")
+    return conversation
+
+
+def imported_messages(value, provider):
+    rows = []
+    if isinstance(value, dict):
+        kind = str(value.get("type", ""))
+        if kind == "agentMessage" and isinstance(value.get("text"), str):
+            rows.append(("assistant", value["text"]))
+        else:
+            role = "user" if kind in {"userMessage", "user"} else "assistant" if kind == "assistant" else ""
+            content = value.get("content") or ((value.get("message") or {}).get("content") if isinstance(value.get("message"), dict) else None)
+            if role and content:
+                text = content if isinstance(content, str) else "\n".join(str(item.get("text", "")) for item in content if isinstance(item, dict) and item.get("text")) if isinstance(content, list) else ""
+                if text:
+                    rows.append((role, text))
+            else:
+                for item in value.values():
+                    rows.extend(imported_messages(item, provider))
+    elif isinstance(value, list):
+        for item in value:
+            rows.extend(imported_messages(item, provider))
+    return [{"role": role, "text": redact(text), "provider": provider, "timestamp": now()} for role, text in rows if text]
+
+
+def migrate_sessions_to_shared(owner, project_id):
+    changed = False
+    for session in state.sessions.values():
+        if session.get("owner") != owner or session.get("project_id") != project_id or session.get("hidden") or session.get("shared_conversation_id"):
+            continue
+        conversation = state.create_conversation(owner, project_id, session["cwd"], session["provider"], session["id"], session.get("title") or "Imported conversation")
+        conversation["messages"] = [
+            {"role": row.get("role", "assistant"), "text": redact(row.get("text", "")), "provider": session["provider"], "timestamp": row.get("timestamp") or now()}
+            for row in session.get("messages", []) if row.get("text")
+        ][-2000:]
+        conversation["pinned"] = bool(session.get("pinned"))
+        conversation["archived"] = bool(session.get("archived"))
+        session["shared_conversation_id"] = conversation["id"]
+        session["shared_synced_messages"] = len(session.get("messages", []))
+        changed = True
+    if changed:
+        state.save()
+        state.save_conversations()
+
+
+@router.get("/conversations")
+async def shared_conversations(project_id: str, user=Depends(local_owner), db=Depends(get_db)):
+    project = get_project(db, user, project_id)
+    for provider in provider_types:
+        a = adapter(provider, user.id)
+        if a.status == "connected":
+            with suppress(Exception):
+                for row in await a.list_sessions(project.path):
+                    if row.get("cwd") and Path(row["cwd"]).resolve() == Path(project.path).resolve() and row["id"] not in state.sessions:
+                        state.register(user.id, provider, row["id"], project.id, project.path, title=row.get("title") or "Imported conversation")
+    migrate_sessions_to_shared(user.id, project_id)
+    rows = [state.public_conversation(c) for c in state.conversations.values() if c["owner"] == user.id and c["project_id"] == project_id and not c.get("hidden")]
+    return sorted(rows, key=lambda row: row["updated_at"], reverse=True)
+
+
+@router.post("/conversations", dependencies=write)
+async def create_shared_conversation(body: SharedConversationBody, user=Depends(local_owner), db=Depends(get_db)):
+    project = get_project(db, user, body.project_id)
+    a = adapter(body.provider, user.id)
+    validate_options(a, body.model, body.mode)
+    sid = await a.create(project.path, body.model, body.mode)
+    session = state.register(user.id, a.provider, sid, project.id, project.path, body.model, body.mode, body.title or "New conversation")
+    conversation = state.create_conversation(user.id, project.id, project.path, a.provider, sid, body.title or "New conversation")
+    session["shared_conversation_id"] = conversation["id"]
+    session["shared_synced_messages"] = 0
+    state.save()
+    return state.public_conversation(conversation)
+
+
+@router.get("/conversations/{cid}")
+async def read_shared_conversation(cid: str, user=Depends(local_owner)):
+    conversation = shared_conversation_for(cid, user.id)
+    session = state.sessions.get(conversation["session_id"])
+    if not conversation["messages"] and session and not session.get("messages"):
+        a = adapter(conversation["provider"], user.id)
+        if a.status == "connected":
+            with suppress(Exception):
+                conversation["messages"] = imported_messages(await a.read(session["id"]), conversation["provider"])[-2000:]
+                conversation["updated_at"] = now()
+                state.save_conversations()
+    return state.public_conversation(conversation)
+
+
+@router.patch("/conversations/{cid}", dependencies=write)
+async def edit_shared_conversation(cid: str, body: SharedEdit, user=Depends(local_owner)):
+    conversation = shared_conversation_for(cid, user.id)
+    session = state.sessions.get(conversation["session_id"])
+    if session and session["status"] in {"running", "awaiting_approval"} and (body.archived or body.hidden):
+        raise HTTPException(409, "Interrupt the active agent before archiving this conversation.")
+    conversation.update(body.model_dump(exclude_none=True))
+    conversation["updated_at"] = now()
+    state.save_conversations()
+    return state.public_conversation(conversation)
+
+
+@router.post("/conversations/{cid}/switch", dependencies=write)
+async def switch_shared_provider(cid: str, body: SharedSwitchBody, user=Depends(local_owner), db=Depends(get_db)):
+    conversation = shared_conversation_for(cid, user.id)
+    current = state.sessions.get(conversation["session_id"])
+    if current and current["status"] in {"running", "awaiting_approval"}:
+        raise HTTPException(409, "Wait for the current agent or interrupt it before switching.")
+    if body.provider == conversation["provider"]:
+        return state.public_conversation(conversation)
+    if not body.confirm_context:
+        raise HTTPException(422, "Confirm before sending this conversation context to another provider.")
+    project = get_project(db, user, conversation["project_id"])
+    a = adapter(body.provider, user.id)
+    validate_options(a, body.model, body.mode)
+    sid = await a.create(project.path, body.model, body.mode)
+    session = state.register(user.id, body.provider, sid, project.id, project.path, body.model, body.mode, conversation["title"])
+    session["shared_conversation_id"] = conversation["id"]
+    session["shared_synced_messages"] = 0
+    conversation["provider"] = body.provider
+    conversation["session_id"] = sid
+    conversation["provider_sessions"].append({"provider": body.provider, "session_id": sid, "created_at": now()})
+    conversation["needs_context_transfer"] = bool(conversation["messages"])
+    conversation["updated_at"] = now()
+    state.save()
+    state.save_conversations()
+    return state.public_conversation(conversation)
+
+
+@router.post("/conversations/{cid}/messages", dependencies=write)
+async def send_shared_message(cid: str, body: SharedMessage, user=Depends(local_owner), db=Depends(get_db)):
+    conversation = shared_conversation_for(cid, user.id)
+    if conversation["archived"]:
+        raise HTTPException(409, "Restore this conversation before sending a message.")
+    project = get_project(db, user, conversation["project_id"])
+    session = state.sessions.get(conversation["session_id"])
+    if not session or session.get("owner") != user.id or session.get("shared_conversation_id") != conversation["id"]:
+        raise HTTPException(409, "The active provider session is unavailable. Switch agent and try again.")
+    a = adapter(conversation["provider"], user.id)
+    validate_options(a, body.model, body.mode)
+    if session["archived"] or session.get("hidden"):
+        raise HTTPException(409, "Restore this provider session before sending a message.")
+    if (user.id, conversation["provider"], session["id"]) not in loaded:
+        await a.resume(session["id"], project.path, body.mode, body.model)
+        loaded.add((user.id, conversation["provider"], session["id"]))
+    try:
+        state.acquire(session)
+    except ValueError as exc:
+        raise HTTPException(409, str(exc)) from exc
+
+    context_transfer = conversation.pop("needs_context_transfer", False)
+    provider_text = body.text
+    if context_transfer:
+        history = conversation["messages"][-24:]
+        transcript = "\n\n".join(
+            f"[{row['role'].upper()} via {row.get('provider', 'DevPulse')}]: {row['text']}"
+            for row in history if row.get("text")
+        )
+        transcript = transcript[-30000:]
+        provider_text = "Use the following prior DevPulse conversation as context. Continue the work from the latest user request; verify repository contents and do not assume earlier claims are current.\n\n" + transcript + "\n\n[NEW USER MESSAGE]: " + body.text
+    conversation["provider"] = a.provider
+    conversation["updated_at"] = now()
+    state.append_conversation_message(conversation, "user", body.text, a.provider)
+    session.update(mode=body.mode, model=body.model)
+    session["messages"].append({"role": "user", "text": redact(body.text), "timestamp": now()})
+    session["shared_synced_messages"] = len(session["messages"])
+    if session["title"] == "New conversation":
+        session["title"] = redact(body.text)[:80]
+    state.save()
+
+    async def turn():
+        try:
+            await a.send_message(session, provider_text, body.model, body.mode)
+        except Exception as exc:
+            a.emit(session["id"], "error", {"message": str(exc) if isinstance(exc, RuntimeErrorSafe) else "The provider could not complete this turn. Check authentication and reconnect."})
+            state.release(session["id"], "error")
+        finally:
+            active.pop(session["id"], None)
+    active[session["id"]] = asyncio.create_task(turn())
+    return {"accepted": True, "context_transferred": context_transfer}
 
 
 @router.get("/{provider}/sessions")

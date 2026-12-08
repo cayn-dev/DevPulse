@@ -4,6 +4,8 @@ const cookieName='__Host-devpulse-vercel'
 const teamId=/^[A-Za-z0-9_-]{0,100}$/
 const projectId=/^prj_[A-Za-z0-9_-]{1,180}$/
 const buildId=/^dpl_[A-Za-z0-9_-]{1,180}$/
+const envId=/^[A-Za-z0-9_-]{1,200}$/
+const envTargets=new Set(['production','preview','development'])
 const maxAge=8*3600
 function fail(status,message){throw Object.assign(Error(message),{status})}
 function key(){const v=Buffer.from(process.env.DEVPULSE_WEB_SESSION_KEY||'','base64');if(v.length!==32)fail(503,'Deployment connections are unavailable.');return v}
@@ -28,12 +30,14 @@ function setCookie(res,value,age){res.setHeader('Set-Cookie',cookieName+'='+valu
 function redact(value,token){
   return String(value||'').replaceAll(token,'[redacted]').replace(/\b([\w-]*(?:token|secret|password|api_key|database_url)[\w-]*)\s*[:=]\s*(?:"[^"]*"|'[^']*'|[^\s,;]+)/gi,'$1=[redacted]').replace(/(https?:\/\/)[^/@\s]+:[^/@\s]+@/gi,'$1[redacted]@').replace(/\b(Bearer\s+)[\w.\-]+|\b(?:sk-|ghp_|github_pat_|vcp_)[A-Za-z0-9_-]{8,}/gi,'[redacted]').slice(0,8000)
 }
-async function call(auth,path,{params={},body}={}){
+async function call(auth,path,{method='GET',params={},body}={}){
   const url=new URL(path,'https://api.vercel.com')
   for(const [k,v] of Object.entries({...params,...(auth.team?{teamId:auth.team}:{})}))url.searchParams.set(k,v)
-  const r=await fetch(url,{method:body?'POST':'GET',redirect:'error',signal:AbortSignal.timeout(15000),headers:{Authorization:'Bearer '+auth.token,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined})
+  const r=await fetch(url,{method,redirect:'error',signal:AbortSignal.timeout(15000),headers:{Authorization:'Bearer '+auth.token,...(body!==undefined?{'Content-Type':'application/json'}:{})},body:body!==undefined?JSON.stringify(body):undefined})
   if(!r.ok){const reasons={401:'Vercel rejected the token.',403:'Check your token and team permissions.',404:'Vercel resource not found.',429:'Vercel rate limit reached.'};fail([401,403,404,429].includes(r.status)?r.status:502,reasons[r.status]||'Vercel could not complete the request.')}
-  return r.json()
+  if(r.status===204)return {}
+  const text=await r.text()
+  return text?JSON.parse(text):{}
 }
 function deployment(d,auth){
   const state=d.readyState||d.state||'UNKNOWN',meta=d.meta||{},src=d.gitSource||{}
@@ -43,8 +47,8 @@ export default async function handler(req,res){
   res.setHeader('Cache-Control','private, no-store')
   res.setHeader('Vary','Cookie')
   try{
-    const method=req.method, route=String(req.query.route||''), [section,id,extra]=route.split('/')
-    const write=['PUT','DELETE','POST'].includes(method)
+    const method=req.method, route=Array.isArray(req.query.route)?req.query.route.join('/'):String(req.query.route||''), [section,id,extra,resourceId]=route.split('/')
+    const write=['PUT','PATCH','DELETE','POST'].includes(method)
     if(write&&req.headers.origin!=='https://'+req.headers.host)fail(403,'Open your DevPulse workspace to perform this action.')
     const body=req.body||{}
     if(route==='connection'&&method==='DELETE'){setCookie(res,'',0);return res.json({ok:true})}
@@ -67,7 +71,7 @@ export default async function handler(req,res){
       if(route==='projects')return res.json((await call(auth,'/v9/projects',{params:{limit:100}})).projects.map(p=>({id:p.id,name:p.name,production_branch:p.link?.productionBranch,git:p.link?.type})))
       if(section==='projects'&&projectId.test(id)&&extra==='environment'){
         const result=await call(auth,'/v10/projects/'+id+'/env',{params:{decrypt:'false'}})
-        return res.json(result.envs.map(e=>({name:e.key,targets:e.target||[],type:e.type,branch:e.gitBranch,updated_at:e.updatedAt})))
+        return res.json(result.envs.map(e=>({id:e.id||e.uid,name:e.key,targets:e.target||[],type:e.type,branch:e.gitBranch,updated_at:e.updatedAt})))
       }
       if(route==='deployments'){
         const project=req.query.project
@@ -80,6 +84,31 @@ export default async function handler(req,res){
         const rows=await call(auth,'/v3/deployments/'+id+'/events',{params:{limit:100,direction:'backward'}})
         return res.json(rows.filter(r=>r.payload?.text).reverse().map(r=>({created:r.payload.date||r.created,text:redact(r.payload.text,auth.token)})))
       }
+    }
+    if(section==='projects'&&projectId.test(id)&&extra==='environment'&&!resourceId&&method==='POST'){
+      const {key,value,type='secret',target,gitBranch}=body
+      if(typeof key!=='string'||!/^[A-Za-z0-9_]{1,256}$/.test(key)||typeof value!=='string'||!value.length||value.length>65536||!['secret','config'].includes(type)||!Array.isArray(target)||!target.length||target.length>3||target.some(e=>!envTargets.has(e))||gitBranch!==undefined&&(typeof gitBranch!=='string'||!/^[^\s\x00-\x1f]{1,200}$/.test(gitBranch)))fail(422,'Check the environment variable name, value, type and targets.')
+      const payload={key,value,type,target,...(gitBranch?{gitBranch}:{})}
+      const created=await call(auth,'/v10/projects/'+id+'/env',{method:'POST',body:[payload]})
+      return res.json({ok:true,created:Array.isArray(created)?created.length:1})
+    }
+    if(section==='projects'&&projectId.test(id)&&extra==='environment'&&envId.test(resourceId||'')&&method==='PATCH'){
+      const {value,type='secret',target,gitBranch}=body
+      if(typeof value!=='string'||!value.length||value.length>65536||!['secret','config'].includes(type)||!Array.isArray(target)||!target.length||target.length>3||target.some(e=>!envTargets.has(e))||gitBranch!==undefined&&(typeof gitBranch!=='string'||!/^[^\s\x00-\x1f]{1,200}$/.test(gitBranch)))fail(422,'Check the replacement value, type and targets.')
+      await call(auth,'/v9/projects/'+id+'/env/'+resourceId,{method:'PATCH',body:{value,type,target,...(gitBranch?{gitBranch}:{})}})
+      return res.json({ok:true})
+    }
+    if(section==='projects'&&projectId.test(id)&&extra==='environment'&&envId.test(resourceId||'')&&method==='DELETE'){
+      if(body.confirm!==true)fail(400,'Confirm deletion of this environment variable.')
+      await call(auth,'/v9/projects/'+id+'/env/'+resourceId,{method:'DELETE'})
+      return res.json({ok:true})
+    }
+    if(section==='deployments'&&buildId.test(id||'')&&extra==='cancel'&&method==='POST'){
+      if(body.confirm!==true)fail(400,'Review and confirm the cancellation.')
+      const original=await call(auth,'/v13/deployments/'+id)
+      if(['READY','ERROR','CANCELED'].includes(original.readyState||original.state))fail(409,'Only an active deployment can be canceled.')
+      const result=await call(auth,'/v12/deployments/'+id+'/cancel',{method:'PATCH'})
+      return res.json({ok:true,status:result.readyState||'CANCELED'})
     }
     if(section==='deployments'&&method==='POST'){
       if(body.confirm!==true)fail(400,'Review and confirm this deployment.')

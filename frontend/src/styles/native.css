@@ -89,6 +89,7 @@
 .chat-compose textarea {width:100%;resize:vertical;min-height:72px}.chat-compose select{max-width:12em}
 .chat-message{margin:0 0 14px}.chat-message strong{font-size:12px;color:var(--text-muted)}.chat-message pre{font:inherit;font-size:14px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
 .session-link,.explorer-row,.editor-breadcrumb button,.project-picker-list button,.editor-tabs button {text-align:left;border:0;background:transparent;color:var(--text-secondary);padding:6px 8px;border-radius:4px;font-size:12px}
+.session-link{width:100%;overflow-wrap:anywhere}.session-link small{display:block;color:var(--text-muted);font-size:10px;margin-top:3px}.context-handoff-note{padding:9px 10px;border:1px solid var(--border);border-radius:5px;color:var(--text-secondary);font-size:11px;line-height:1.5}
 .session-link:hover,.explorer-row:hover,.editor-tabs button:hover,.session-link.selected{background:var(--surface-highlight)}.approval{padding:10px;border:1px solid var(--accent-border);border-radius:5px}
 .native-shell details summary{cursor:pointer;color:var(--text-secondary);font-size:12px;padding:4px 0}
 .project-picker-list,.project-form {display:grid;gap:8px}.project-picker-list button{border:1px solid var(--border);padding:12px;gap:14px}

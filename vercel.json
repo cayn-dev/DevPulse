@@ -17,6 +17,7 @@
   ],
   "rewrites": [
     {"source":"/api/hosted-chat","destination":"https://devpulse-ai-cayn176.vercel.app/api/chat"},
+    {"source":"/api/vercel/:route*","destination":"/api/vercel-gateway?route=:route*"},
     {
       "source": "/app",
       "destination": "/index.html"

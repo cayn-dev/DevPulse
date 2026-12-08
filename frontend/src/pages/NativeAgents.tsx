@@ -50,37 +50,28 @@ export function AgentsPage() {
   </div>
 }
 
-function readableHistory(value: unknown): {role:string;text:string}[] {
-  if (!value || typeof value !== 'object') return []
-  const data = value as Record<string,unknown>
-  if (data.type === 'agentMessage' && typeof data.text === 'string') return [{role:'assistant',text:data.text}]
-  const content = data.content ?? (data.message as {content?:unknown})?.content
-  if (['userMessage','user','assistant'].includes(String(data.type)) && content) {
-    const text = typeof content === 'string' ? content : Array.isArray(content) ? content.map(c=>c.text||'').join('\n') : ''
-    return text ? [{role:data.type==='userMessage'?'user':String(data.type),text}] : []
-  }
-  return Object.values(data).filter(v=>v && typeof v==='object').flatMap(readableHistory)
-}
-
 export function ConversationsPage() {
   const [params,setParams] = useSearchParams()
   const providers = useProviders(), cache = useQueryClient()
   const all = useQuery({queryKey:['local-projects'],queryFn:()=>projects.list()})
-  const provider = params.get('agent') || 'codex', project = params.get('project') || all.data?.[0]?.id || '', sid=params.get('session') || ''
+  const project = params.get('project') || all.data?.[0]?.id || '', chatId=params.get('chat') || ''
+  const conversations=useQuery({queryKey:['shared-conversations',project],queryFn:()=>runtime.conversations(project),enabled:!!project})
+  const thread=useQuery({queryKey:['shared-conversation',chatId],queryFn:()=>runtime.conversation(chatId),enabled:!!chatId})
+  const provider = thread.data?.provider || params.get('agent') || 'codex'
+  const sid = thread.data?.session_id || ''
   const p = providers.data?.find(x=>x.id===provider)
   const [text,setText]=useState(''), [filter,setFilter]=useState(''), [archived,setArchived]=useState(false)
   const [model,setModel]=useState(''), [mode,setMode]=useState('ask'), [aside,setAside]=useState(true)
   const [delta,setDelta]=useState(''), [title,setTitle]=useState(''), [live,setLive]=useState<RuntimeEvent[]>([])
-  const list=useQuery({queryKey:['native-list',provider,project],queryFn:()=>runtime.sessions(provider,project),enabled:!!project})
   const detail=useQuery({queryKey:['native-session',provider,sid],queryFn:()=>runtime.session(provider,sid,project),enabled:!!sid})
   const approvals=useQuery({queryKey:['approvals'],queryFn:runtime.approvals,enabled:!!sid,refetchInterval:5000})
   const git=useQuery({queryKey:['chat-git',project],queryFn:()=>projects.git(project),enabled:!!project && aside,refetchInterval:15000})
   const session=detail.data, busy=session && ['running','awaiting_approval'].includes(session.status||'')
-  function select(nextProvider:string,nextProject:string,nextSession='') {
-    setParams({agent:nextProvider,project:nextProject,...(nextSession?{session:nextSession}:{})})
-  }
-  useEffect(()=>{setDelta('');setLive([]);setText('');setModel('');setMode('ask');setTitle('')},[provider,project,sid])
-  useEffect(()=>{if(session){setTitle(session.title||'');setMode(session.mode||'ask');setModel(session.model||'')}},[session?.id, session?.title, session?.mode, session?.model])
+  const selectProject=(nextProject:string)=>setParams({agent:provider,project:nextProject})
+  const selectConversation=(id:string)=>setParams({chat:id,project,agent:provider})
+  useEffect(()=>{setDelta('');setLive([]);setText('');setModel('');setMode('ask');setTitle('')},[provider,project,chatId,sid])
+  useEffect(()=>{if(thread.data)setTitle(thread.data.title||'')},[thread.data?.id,thread.data?.title])
+  useEffect(()=>{if(session?.mode)setMode(session.mode)},[session?.id,session?.mode])
   useEffect(()=>{
     if(!sid)return
     const source=new EventSource('/api/runtime/events?after='+encodeURIComponent(String(detail.data?.events?.at(-1)?.seq || 0)))
@@ -93,34 +84,48 @@ export function ConversationsPage() {
         if(['turn_completed','message','error'].includes(e.type))setDelta('')
         if(['message','turn_started','turn_completed','approval','error'].includes(e.type)) {
           cache.invalidateQueries({queryKey:['native-session',provider,sid]})
+          cache.invalidateQueries({queryKey:['shared-conversation',chatId]})
+          cache.invalidateQueries({queryKey:['shared-conversations',project]})
           cache.invalidateQueries({queryKey:['approvals']})
           cache.invalidateQueries({queryKey:['chat-git',project]})
         }
       }
     }
     return ()=>source.close()
-  },[sid,provider,project,cache])
+  },[sid,provider,project,chatId,cache])
   const action=useMutation({mutationFn:async (fn:()=>Promise<unknown>)=>fn(),onSettled:async()=>{
-    await Promise.all([cache.invalidateQueries({queryKey:['native-session']}),cache.invalidateQueries({queryKey:['native-list']}),cache.invalidateQueries({queryKey:['approvals']}),cache.invalidateQueries({queryKey:['runtime-providers']})])
+    await Promise.all([cache.invalidateQueries({queryKey:['native-session']}),cache.invalidateQueries({queryKey:['shared-conversation']}),cache.invalidateQueries({queryKey:['shared-conversations']}),cache.invalidateQueries({queryKey:['approvals']}),cache.invalidateQueries({queryKey:['runtime-providers']})])
   }})
-  const chat=()=>{if(text.trim() && sid && !busy && !action.isPending)action.mutate(async()=>{await runtime.send(provider,sid,text.trim(),model,mode);setText('')})}
-  const messages=session?.messages?.length ? session.messages : readableHistory(session?.raw_history)
+  const create=useMutation({mutationFn:()=>runtime.createConversation(provider,project,model,mode),onSuccess:async c=>{await cache.invalidateQueries({queryKey:['shared-conversations',project]});selectConversation(c.id)}})
+  const handoff=useMutation({mutationFn:(nextProvider:string)=>runtime.switchConversation(chatId,nextProvider,'','ask'),onSuccess:async c=>{setModel('');setMode('ask');setParams({chat:c.id,project,agent:c.provider});await cache.invalidateQueries({queryKey:['shared-conversation',c.id]});await cache.invalidateQueries({queryKey:['shared-conversations',project]});await cache.invalidateQueries({queryKey:['native-session']})}})
+  const switchAgent=(nextProvider:string)=>{
+    if(nextProvider===provider)return
+    if(!chatId){setParams({project,agent:nextProvider});return}
+    const next=providers.data?.find(row=>row.id===nextProvider)
+    if(next?.status!=='connected'){window.alert(`Connect ${next?.name || 'this agent'} in the Agents page before switching this shared chat.`);return}
+    const confirmed=window.confirm(`Pass the recent DevPulse conversation to ${next?.name || nextProvider}? The next message you send will include up to 24 recent messages (maximum 30,000 characters) and your project path. The provider will receive this context.`)
+    if(confirmed)handoff.mutate(nextProvider)
+  }
+  const chat=()=>{if(text.trim() && chatId && sid && !busy && !action.isPending)action.mutate(async()=>{await runtime.sendConversation(chatId,text.trim(),model,mode);setText('')})}
+  const messages=thread.data?.messages||[]
   const events=Array.from(new Map([...(session?.events||[]),...live].map(e=>[e.seq,e])).values()).filter(e=>!['message_delta','message'].includes(e.type))
   return <div className="page-stack"><PageHeading eyebrow="AI WORKSPACE" title="Conversations" action={<Button onClick={()=>setAside(!aside)}><PanelRightClose size={15}/>Session details</Button>}/>
-    <div className="chat-workbench"><Panel className="chat-nav"><label>Agent<select value={provider} onChange={e=>select(e.target.value,project)}>{providers.data?.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
-    <label>Project<select value={project} onChange={e=>select(provider,e.target.value)}><option value="">Select a project</option>{all.data?.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
-    <Button variant="primary" disabled={!project || p?.status!=='connected' || action.isPending} onClick={()=>action.mutate(async()=>{const s=await runtime.create(provider,project,model,mode);select(provider,project,s.id)})}><Plus size={15}/>New conversation</Button>
+    <div className="chat-workbench"><Panel className="chat-nav"><label>Project<select value={project} onChange={e=>selectProject(e.target.value)}><option value="">Select a project</option>{all.data?.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
+    <label>Active agent<select value={provider} onChange={e=>switchAgent(e.target.value)}>{providers.data?.map(a=><option key={a.id} value={a.id}>{a.name}{a.status==='connected'?' · ready':' · not connected'}</option>)}</select></label>
+    {chatId && thread.data?.needs_context_transfer && <p className="context-handoff-note">Context will be sent to {p?.name || provider} with your next message.</p>}
+    <Button variant="primary" disabled={!project || p?.status!=='connected' || create.isPending} loading={create.isPending} onClick={()=>create.mutate()}><Plus size={15}/>New shared chat</Button>
     <Input placeholder="Search conversations" value={filter} onChange={e=>setFilter(e.target.value)}/><label className="check"><input type="checkbox" checked={archived} onChange={e=>setArchived(e.target.checked)}/>Archived</label>
-    {(list.data?.items||[]).filter(s=>!!s.archived===archived && s.title?.toLowerCase().includes(filter.toLowerCase())).sort((a,b)=>Number(!!b.pinned)-Number(!!a.pinned)||(b.updated_at||'').localeCompare(a.updated_at||'')).map(s=><button className={'session-link '+(sid===s.id?'selected':'')} key={s.id} onClick={()=>select(provider,project,s.id)}>{s.pinned && <Pin size={12}/>} {s.title}</button>)}
-    </Panel><Panel className="chat-main"><div className="spread"><h2>{session?.title || 'New conversation'}</h2><small>{session?.status}</small></div><div className="chat-messages">{!sid && <div className="native-empty"><Bot size={30}/><h3>{!project?'Open a project to begin':p?.status!=='connected'?'Connect your agent':'Start a conversation'}</h3><Link to={!project?'/app/projects':'/app/agents'}>{!project?'Manage projects':'Manage agents'} →</Link></div>}
-    {messages.map((m,i)=><article className="chat-message" key={i}><strong>{m.role==='user'?'You':p?.name}</strong><pre>{m.text}</pre></article>)}{delta && <pre className="live-answer">{delta}</pre>}
+    {(conversations.data||[]).filter(c=>!!c.archived===archived && c.title?.toLowerCase().includes(filter.toLowerCase())).sort((a,b)=>Number(!!b.pinned)-Number(!!a.pinned)||(b.updated_at||'').localeCompare(a.updated_at||'')).map(c=><button className={'session-link '+(chatId===c.id?'selected':'')} key={c.id} onClick={()=>selectConversation(c.id)}>{c.pinned && <Pin size={12}/>} {c.title}<small>{providers.data?.find(a=>a.id===c.provider)?.name || c.provider}</small></button>)}
+    </Panel><Panel className="chat-main"><div className="spread"><h2>{thread.data?.title || 'Shared conversation'}</h2><small>{chatId ? `${p?.name || provider} · ${session?.status || 'idle'}` : 'No chat selected'}</small></div><div className="chat-messages">{!chatId && <div className="native-empty"><Bot size={30}/><h3>{!project?'Open a project to begin':p?.status!=='connected'?'Connect an agent':'Start one shared conversation'}</h3><p>Switching agents keeps this DevPulse transcript. Recent messages are sent only after you confirm the handoff.</p><Link to={!project?'/app/projects':'/app/agents'}>{!project?'Manage projects':'Manage agents'} →</Link></div>}
+    {chatId && thread.isLoading && <p>Loading conversation…</p>}
+    {messages.map((m,i)=><article className="chat-message" key={i}><strong>{m.role==='user'?'You':providers.data?.find(a=>a.id===m.provider)?.name || m.provider}</strong><pre>{m.text}</pre></article>)}{delta && <pre className="live-answer">{delta}</pre>}
     {events.filter(e=>e.type==='error').map(e=><p role="alert" className="inline-alert" key={e.seq}>{String(e.data.message)}</p>)}
     {approvals.data?.filter(a=>a.session_id===sid && a.provider===provider).map(a=><div className="approval" key={a.id}><b>Permission requested</b><pre>{JSON.stringify(a.request,null,2)}</pre>{['approve','reject'].map(d=><Button key={d} disabled={action.isPending} onClick={()=>action.mutate(()=>runtime.decide(a.id,d))}>{d}</Button>)}</div>)}</div>
     <div className="chat-compose"><textarea aria-label="Message" value={text} onChange={e=>setText(e.target.value)} onKeyDown={e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();chat()}}} placeholder="Message your agent…"/><div className="quick-links"><select aria-label="Mode" value={mode} onChange={e=>setMode(e.target.value)}>{(Array.isArray(p?.capabilities.modes)?p.capabilities.modes:['ask']).map(m=><option key={m}>{m}</option>)}</select>
     {!!p?.models?.length && <select aria-label="Model" value={model} onChange={e=>setModel(e.target.value)}><option value="">Runtime default</option>{p.models.map(m=><option key={m.id} value={m.id}>{m.name||m.id}</option>)}</select>}
-    {busy?<Button onClick={()=>action.mutate(()=>runtime.interrupt(provider,sid))}><Square size={14}/>Interrupt</Button>:<Button disabled={!sid||!text.trim()||session?.archived||p?.status!=='connected'||action.isPending} variant="primary" onClick={chat}><Send size={15}/>Send</Button>}</div></div></Panel>
-    {aside && <Panel className="chat-inspector"><h3><Activity size={15}/> Session details</h3><p>{all.data?.find(x=>x.id===project)?.path || 'Select a project'}</p>{sid && <><label>Conversation title<Input value={title} onChange={e=>setTitle(e.target.value)}/></label><div className="quick-links"><Button disabled={!title.trim() || action.isPending} onClick={()=>action.mutate(()=>runtime.update(provider,sid,{title}))}>Rename</Button><Button onClick={()=>action.mutate(()=>runtime.update(provider,sid,{pinned:!session?.pinned}))}>{session?.pinned?'Unpin':'Pin'}</Button><Button disabled={!!busy} onClick={()=>action.mutate(()=>runtime.update(provider,sid,{archived:!session?.archived}))}>{session?.archived?'Restore':'Archive locally'}</Button><Button disabled={!!busy} onClick={()=>{if(window.confirm('Remove this conversation from DevPulse? Provider history is retained.'))action.mutate(async()=>{await runtime.update(provider,sid,{hidden:true});select(provider,project)})}}>Remove locally</Button>{p?.status==='connected' && <Button onClick={()=>action.mutate(()=>runtime.resume(provider,sid,project))}>Resume</Button>}</div></>}
+    {busy?<Button onClick={()=>action.mutate(()=>runtime.interrupt(provider,sid))}><Square size={14}/>Interrupt</Button>:<Button disabled={!chatId||!sid||!text.trim()||thread.data?.archived||p?.status!=='connected'||action.isPending} variant="primary" onClick={chat}><Send size={15}/>Send</Button>}</div></div></Panel>
+    {aside && <Panel className="chat-inspector"><h3><Activity size={15}/> Shared chat details</h3><p>{all.data?.find(x=>x.id===project)?.path || 'Select a project'}</p>{chatId && thread.data && <><label>Conversation title<Input value={title} onChange={e=>setTitle(e.target.value)}/></label><div className="quick-links"><Button disabled={!title.trim() || action.isPending} onClick={()=>action.mutate(()=>runtime.updateConversation(chatId,{title}))}>Rename</Button><Button onClick={()=>action.mutate(()=>runtime.updateConversation(chatId,{pinned:!thread.data?.pinned}))}>{thread.data.pinned?'Unpin':'Pin'}</Button><Button disabled={!!busy} onClick={()=>action.mutate(()=>runtime.updateConversation(chatId,{archived:!thread.data?.archived}))}>{thread.data.archived?'Restore':'Archive locally'}</Button><Button disabled={!!busy} onClick={()=>{if(window.confirm('Remove this shared conversation from DevPulse? Agent provider history is retained.'))action.mutate(async()=>{await runtime.updateConversation(chatId,{hidden:true});setParams({project,agent:provider})})}}>Remove locally</Button>{p?.status==='connected' && <Button onClick={()=>action.mutate(()=>runtime.resume(provider,sid,project))}>Resume active agent session</Button>}</div><p>{thread.data.provider_sessions.length} agent session{thread.data.provider_sessions.length===1?'':'s'} linked · context passes only when confirmed</p></>}
     <h3>Git status</h3>{git.data && <p>{git.data.is_repository?(git.data.branch||'Detached HEAD')+' · '+git.data.changes.length+' changed files':'No repository'}</p>}{git.data?.changes.slice(0,20).map(f=><div key={f.path} className="row-line">{f.status} {f.path}</div>)}{project && <Link to={'/app/git?project='+project}>Review diff →</Link>}<h3>Runtime activity</h3>{events.slice(-35).reverse().map(e=><details key={e.seq}><summary>{e.type} · {String(e.data.name || e.data.method || '')}</summary><pre>{JSON.stringify(e.data,null,2)}</pre></details>)}</Panel>}</div>
-    {[action.error,list.error,detail.error,all.error,providers.error].filter(Boolean).map((err,i)=><p className="inline-alert" role="alert" key={i}>{err!.message}</p>)}</div>
+    {[action.error,create.error,handoff.error,conversations.error,thread.error,detail.error,all.error,providers.error].filter(Boolean).map((err,i)=><p className="inline-alert" role="alert" key={i}>{err!.message}</p>)}</div>
 }
 
