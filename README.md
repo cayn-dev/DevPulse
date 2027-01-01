@@ -10,7 +10,7 @@
 [![Desktop](https://img.shields.io/badge/app-Electron-404040?style=for-the-badge&logo=electron&logoColor=white)](#-technologies)
 [![License](https://img.shields.io/badge/license-See%20repository-525252?style=for-the-badge)](#)
 
-<a href="https://github.com/cayn-dev/DevPulse/releases/download/v0.5.0/DevPulse-Setup-0.5.0-x64.exe"><strong>Download for Windows</strong></a> · <a href="https://github.com/cayn-dev/DevPulse/releases"><strong>View releases</strong></a> · <a href="https://devpulse-workspace-cayn176.vercel.app/"><strong>Try the web preview</strong></a>
+<a href="https://github.com/cayn-dev/DevPulse/releases/download/v0.5.0/DevPulse-Setup-0.5.0-x64.exe"><strong>Download for Windows</strong></a> · <a href="https://github.com/cayn-dev/DevPulse/releases"><strong>View releases</strong></a> · <a href="https://devpulse-gom240wwl-iacopoferrieri9-1139s-projects.vercel.app/"><strong>Try the latest web preview</strong></a>
 
 <sub>Desktop version 0.5.0 · Windows x64</sub>
 
@@ -169,7 +169,9 @@ For implementation and security details, read [SECURITY.md](docs/SECURITY.md).
 
 ## 🌐 Try It in the Browser
 
-[**Open DevPulse Web**](https://devpulse-workspace-cayn176.vercel.app/)
+[**Open DevPulse Web**](https://devpulse-gom240wwl-iacopoferrieri9-1139s-projects.vercel.app/)
+
+This preview is protected by Vercel Deployment Protection and requires an authorized Vercel sign-in. It is not the production app.
 
 The browser preview lets you explore the interface and chat experience. It includes an isolated example workspace with simulated local operations:
 
@@ -279,6 +281,6 @@ TypeScript and Python make up most of the repository, with JavaScript, CSS, HTML
 
 **DevPulse** — one pulse for the whole development flow.
 
-<a href="https://github.com/cayn-dev/DevPulse/releases">Download</a> · <a href="https://devpulse-workspace-cayn176.vercel.app/">Web Preview</a> · <a href="https://github.com/cayn-dev/DevPulse/issues">Report an Issue</a>
+<a href="https://github.com/cayn-dev/DevPulse/releases">Download</a> · <a href="https://devpulse-gom240wwl-iacopoferrieri9-1139s-projects.vercel.app/">Web Preview</a> · <a href="https://github.com/cayn-dev/DevPulse/issues">Report an Issue</a>
 
 </div>
