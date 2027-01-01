@@ -2,6 +2,7 @@ import asyncio
 import json
 import os
 from collections.abc import Awaitable, Callable
+from pathlib import Path
 
 
 class RuntimeErrorSafe(Exception):
@@ -105,14 +106,36 @@ class JsonRpcProcess:
 
     async def close(self):
         self.closed = True
-        if self.process and self.process.returncode is None:
-            self.process.terminate()
+        if self.process and self.process.stdin:
+            self.process.stdin.close()
             try:
-                await asyncio.wait_for(self.process.wait(), 5)
+                await asyncio.wait_for(self.process.stdin.wait_closed(), 2)
+            except (OSError, asyncio.TimeoutError):
+                pass
+        if self.process and self.process.returncode is None:
+            if isinstance(self.command, str) and os.name == "nt":
+                taskkill = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32" / "taskkill.exe"
+                try:
+                    killer = await asyncio.create_subprocess_exec(str(taskkill), "/PID", str(self.process.pid), "/T", "/F", stdin=asyncio.subprocess.DEVNULL, stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL, creationflags=0x08000000)
+                    result = await asyncio.wait_for(killer.wait(), 10)
+                    if result and self.process.returncode is None:
+                        self.process.terminate()
+                except (OSError, asyncio.TimeoutError):
+                    if self.process.returncode is None:
+                        self.process.terminate()
+            else:
+                self.process.terminate()
+            try:
+                if self.process.returncode is None:
+                    await asyncio.wait_for(self.process.wait(), 5)
             except asyncio.TimeoutError:
                 self.process.kill()
                 await self.process.wait()
-        for task in (self.reader, self.stderr):
-            if task:
-                task.cancel()
-        await asyncio.gather(*(t for t in (self.reader, self.stderr) if t), return_exceptions=True)
+        tasks = [task for task in (self.reader, self.stderr) if task]
+        if tasks:
+            try:
+                await asyncio.wait_for(asyncio.gather(*tasks, return_exceptions=True), 2)
+            except asyncio.TimeoutError:
+                for task in tasks:
+                    task.cancel()
+                await asyncio.gather(*tasks, return_exceptions=True)
