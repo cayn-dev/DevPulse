@@ -102,3 +102,10 @@
 
 .native-shell .repo-detail-heading{background-image:linear-gradient(110deg,#ffffff0b,transparent)}
 .native-shell .metric-icon{color:var(--text-primary)}
+
+/* Keep older page-specific accents inside the same black, white and gray palette. */
+.native-shell .dot-blue,.native-shell .dot-green,.native-shell .dot-amber,.native-shell .dot-rose{background:var(--text-muted)}
+.native-shell .metric-blue,.native-shell .metric-green,.native-shell .metric-amber,.native-shell .metric-violet{color:var(--text-primary)}
+.native-shell .icon-blue,.native-shell .icon-green,.native-shell .explore-avatar{color:var(--text-secondary);border-color:var(--border-soft);background:var(--surface-raised)}
+.status-pip,.caption-dot{box-shadow:0 0 10px #ffffff38}
+.preview-connect-icon.violet{color:var(--text-primary);border-color:var(--border-soft);background:var(--surface-raised)}

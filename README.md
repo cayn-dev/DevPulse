@@ -6,11 +6,11 @@
 
 ### Your development command center — code, AI agents, GitHub, tasks, and deployments in one workspace.
 
-[![Windows](https://img.shields.io/badge/platform-Windows-2563eb?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/cayn-dev/DevPulse/releases)
-[![Desktop](https://img.shields.io/badge/app-Electron-1f2937?style=for-the-badge&logo=electron&logoColor=white)](#-technologies)
-[![License](https://img.shields.io/badge/license-See%20repository-059669?style=for-the-badge)](#)
+[![Windows](https://img.shields.io/badge/platform-Windows-171717?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/cayn-dev/DevPulse/releases)
+[![Desktop](https://img.shields.io/badge/app-Electron-404040?style=for-the-badge&logo=electron&logoColor=white)](#-technologies)
+[![License](https://img.shields.io/badge/license-See%20repository-525252?style=for-the-badge)](#)
 
-<a href="https://github.com/cayn-dev/DevPulse/releases/download/v0.5.0/DevPulse-Setup-0.5.0-x64.exe"><strong>Download for Windows</strong></a> · <a href="https://github.com/cayn-dev/DevPulse/releases"><strong>View releases</strong></a> · <a href="https://devpulse-ai-cayn176.vercel.app/"><strong>Try the web preview</strong></a>
+<a href="https://github.com/cayn-dev/DevPulse/releases/download/v0.5.0/DevPulse-Setup-0.5.0-x64.exe"><strong>Download for Windows</strong></a> · <a href="https://github.com/cayn-dev/DevPulse/releases"><strong>View releases</strong></a> · <a href="https://devpulse-workspace-cayn176.vercel.app/"><strong>Try the web preview</strong></a>
 
 <sub>Desktop version 0.5.0 · Windows x64</sub>
 
@@ -92,7 +92,7 @@ Connect Vercel to inspect builds and logs, start or retry deployments, cancel ac
 
 ### ⚡ Fast Navigation
 
-Jump anywhere with `Ctrl+K`, compress the sidebar, or switch between light, dark, and system themes.
+Jump anywhere with `Ctrl+K`, compress the sidebar, and stay in the consistent OLED-black workspace.
 
 </td>
 <td width="50%" valign="top">
@@ -279,6 +279,6 @@ TypeScript and Python make up most of the repository, with JavaScript, CSS, HTML
 
 **DevPulse** — one pulse for the whole development flow.
 
-<a href="https://github.com/cayn-dev/DevPulse/releases">Download</a> · <a href="https://devpulse-ai-cayn176.vercel.app/">Web Preview</a> · <a href="https://github.com/cayn-dev/DevPulse/issues">Report an Issue</a>
+<a href="https://github.com/cayn-dev/DevPulse/releases">Download</a> · <a href="https://devpulse-workspace-cayn176.vercel.app/">Web Preview</a> · <a href="https://github.com/cayn-dev/DevPulse/issues">Report an Issue</a>
 
 </div>
