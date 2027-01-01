@@ -110,5 +110,11 @@ test('hosted account contracts protect sessions and preserve provider boundaries
   responder=()=>Response.json({error:'secret provider details'},{status:429})
   const limited=await call('sign-in','POST',{email:user.email,password:'password123'})
   assert.equal(limited.code,429);assert.ok(!JSON.stringify(limited).includes('secret provider details'))
+ responder=()=>{const cause=Object.assign(new Error('getaddrinfo ENOTFOUND private-project.supabase.co'),{code:'ENOTFOUND'});throw Object.assign(new TypeError('fetch failed'),{cause})}
+ const unresolved=await call()
+ assert.equal(unresolved.code,502)
+ assert.match(unresolved.body.detail,/Project URL is correct and that the project is active/)
+ assert.ok(!JSON.stringify(unresolved).includes('private-project'))
+ responder=undefined
  })
 })

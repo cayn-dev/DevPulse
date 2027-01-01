@@ -1,6 +1,8 @@
+import asyncio
 import time
 from unittest.mock import AsyncMock
 import pytest
+import httpx
 from fastapi import HTTPException
 from app.api import account, connect
 from app.core.config import settings
@@ -97,6 +99,27 @@ def test_auth_validation_never_echoes_password(env):
     result = client.post("/api/account/sign-in", json={"email": "invalid", "password": "private"})
     assert result.status_code == 422
     assert "private" not in result.text
+
+def test_account_reports_unresolvable_supabase_project(monkeypatch):
+    monkeypatch.setattr(account, "config", lambda: {"url": "https://example.supabase.co", "key": "sb_publishable_" + "a" * 40})
+    request = httpx.Request("GET", "https://example.supabase.co/auth/v1/settings")
+    error = httpx.ConnectError("provider unavailable", request=request)
+    error.__cause__ = OSError(11001, "name not resolved")
+
+    class FailingClient:
+        async def __aenter__(self):
+            return self
+        async def __aexit__(self, *args):
+            return False
+        async def request(self, *args, **kwargs):
+            raise error
+
+    monkeypatch.setattr(account.httpx, "AsyncClient", lambda **kwargs: FailingClient())
+    with pytest.raises(HTTPException) as raised:
+        asyncio.run(account.remote("GET", "settings"))
+    assert raised.value.status_code == 502
+    assert "Project URL is correct and that the project is active" in raised.value.detail
+    assert "example.supabase.co" not in raised.value.detail
 
 
 def test_legacy_disconnect_only_removes_github_connection(env, tmp_path):

@@ -3,6 +3,7 @@ import asyncio
 import base64
 import json
 import re
+import socket
 import time
 from pathlib import Path
 from urllib.parse import urlencode
@@ -27,6 +28,19 @@ refresh_locks = {}
 provider_cache = {}
 managed_config = {}
 managed_retry_at = 0.0
+
+def dns_resolution_failed(error):
+    seen = set()
+    dns_codes = {code for code in (getattr(socket, "EAI_NONAME", None), getattr(socket, "EAI_NODATA", None), getattr(socket, "EAI_AGAIN", None), 11001) if code is not None}
+    current = error
+    while current is not None and id(current) not in seen:
+        seen.add(id(current))
+        if isinstance(current, socket.gaierror):
+            return True
+        if getattr(current, "errno", None) in dns_codes:
+            return True
+        current = current.__cause__ or current.__context__
+    return False
 
 def config():
     data = {"url": settings.supabase_url, "key": settings.supabase_publishable_key.get_secret_value()}
@@ -89,6 +103,8 @@ async def remote(method, endpoint, data=None, token=None):
                                 "Authentication could not be completed. Check your details, email verification and enabled provider settings.")
         return result.json() if result.content else {}
     except (httpx.HTTPError, ValueError) as exc:
+        if dns_resolution_failed(exc):
+            raise HTTPException(502, "The Supabase project URL could not be resolved. Check that the Project URL is correct and that the project is active. Your local workspace remains available.") from exc
         raise HTTPException(502, "The account provider is unavailable. Your local workspace is still accessible.") from exc
 
 async def enabled_providers():

@@ -10,6 +10,11 @@ function config(){
  if(!valid)fail(503,'The account service needs a publishable key.')
  return {url,key}
 }
+function dnsFailure(error){
+ const pending=[error],seen=new Set()
+ while(pending.length){const value=pending.pop();if(!value||typeof value!=='object'||seen.has(value))continue;seen.add(value);if(['ENOTFOUND','EAI_AGAIN','EAI_NONAME','EAI_NODATA'].includes(value.code))return true;if(value.cause)pending.push(value.cause);if(Array.isArray(value.errors))pending.push(...value.errors)}
+ return false
+}
 function encryptionKey(){const master=Buffer.from(process.env.DEVPULSE_WEB_SESSION_KEY||'','base64');if(master.length!==32)fail(503,'The account service is not ready.');return createHmac('sha256',master).update('devpulse/account-gateway/session/v1').digest()}
 function seal(data,name=sessionName){const iv=randomBytes(12),c=createCipheriv('aes-256-gcm',encryptionKey(),iv);c.setAAD(Buffer.from(name));const v=Buffer.concat([iv,Buffer.alloc(16),c.update(JSON.stringify(data),'utf8'),c.final()]);c.getAuthTag().copy(v,12);const result=v.toString('base64url');if(result.length>3700)fail(502,'The provider returned an oversized session.');return result}
 function unseal(req,name){const value=(req.headers.cookie||'').split(/;\s*/).find(x=>x.startsWith(name+'='))?.slice(name.length+1);if(!value)return null;try{const b=Buffer.from(value,'base64url'),c=createDecipheriv('aes-256-gcm',encryptionKey(),b.subarray(0,12));c.setAAD(Buffer.from(name));c.setAuthTag(b.subarray(12,28));const data=JSON.parse(Buffer.concat([c.update(b.subarray(28)),c.final()]));return data.until>Date.now()?data:null}catch{return null}}
@@ -60,5 +65,5 @@ export default async function handler(req,res){
  save(res,await remote(cfg,'POST','token?grant_type=pkce',{auth_code:req.query.code,code_verifier:flow.verifier}));res.setHeader('Location','/#/app/account');return res.status(303).end()
  }
  fail(404,'Unknown account action.')
- }catch(e){return res.status(e.status||502).json({detail:e.status?e.message:'The account provider could not be reached. Please try again.'})}
+ }catch(e){const detail=e.status?e.message:dnsFailure(e)?'The Supabase project URL could not be resolved. Check that the Project URL is correct and that the project is active. Your local workspace remains available.':'The account provider could not be reached. Please try again.';return res.status(e.status||502).json({detail})}
 }
