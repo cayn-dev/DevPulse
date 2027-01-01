@@ -1,60 +1,41 @@
-# Development roadmap
+# DevPulse roadmap and release readiness
 
-Status reflects files in this implementation, not the intended final product.
+## Current release status
 
-## Phase 0 — Inspection and planning
+- Latest published desktop release: **0.5.0**.
+- Stable **v1.0 is not released**. The readiness PR remains open in draft while live services and Windows distribution are verified.
+- Current work branch: `codex/devpulse-shared-workspace-readiness`.
+- Current preview: [DevPulse on Vercel](https://devpulse-gom240wwl-iacopoferrieri9-1139s-projects.vercel.app/). It is a protected preview, not production.
 
-- [x] Confirmed the workspace had no existing project or Git history.
-- [x] Checked runtime availability and fetched the cayn.dev stylesheet directly.
-- [x] Reviewed GitHub's current OAuth scope, web-flow, repository, and event documentation.
-- [x] Wrote product, architecture, database, API, design, and security specifications.
+## Implemented in the workspace
 
-## Phase 1 — Visual and frontend foundation
+- OLED-black desktop shell, grouped navigation, responsive layouts, keyboard search, project overview, tasks, activity, deployments, settings, and integration guides.
+- Local project management, file browsing/editing, search, Git status/diff and supported Git operations, terminal commands scoped to a selected project, and VS Code handoff.
+- One project-scoped DevPulse conversation that can continue through connected Codex, Claude Code, and compatible Cursor Agent runtimes. Switching agents asks first; the confirmed recent transcript is sent with the next message. Native provider histories stay separate.
+- DevPulse AI provider configuration and shared-chat integration. Provider keys are not embedded in frontend assets or installers.
+- GitHub account and repository views, local favorites/collections, tasks and local automation definitions.
+- Vercel project, environment, deployment, and build-log views with confirmation on supported write actions.
+- Backend, desktop and gateway tests, frontend lint/build, and a Windows CI installer-build job.
+- Release preparation scripts, checksums, online and offline installers, and portable ZIP packaging.
 
-- [x] Build shared color/type/radius/motion tokens and glass surfaces.
-- [x] Implement public landing and sign-in experience.
-- [x] Implement responsive authenticated shell, routing, theme, command/search affordances.
-- [x] Implement honest loading, empty, and error states.
+## Evidence from the current revision
 
-## Phase 2 — Backend and GitHub connection
+- The frontend production build passed locally after the latest interface/documentation edits.
+- On commit `59f808c`, GitHub Actions completed successfully: backend tests, frontend lint/build, desktop and gateway tests, Windows installer build, artifact verification, and artifact upload all passed: [workflow run](https://github.com/cayn-dev/DevPulse/actions/runs/53185362153).
+- The Vercel preview from `59f808c` reached READY. Vercel authentication is required to open it.
+- Published release remains 0.5.0. No v1.0 tag or release exists.
 
-- [x] Build FastAPI configuration, database models, and health endpoint.
-- [x] Implement state-validated GitHub OAuth and secure sessions.
-- [x] Encrypt access tokens server-side and scope all user data.
-- [x] Implement public repository pagination/synchronization and error/rate-limit handling.
+## Required before stable v1.0
 
-## Phase 3 — Repository workspace
+1. **Restore and verify DevPulse Accounts.** Supabase project `DevPulse Accounts` is paused. Resume it in the Supabase dashboard, then verify email delivery, signup code, login, recovery, Google OAuth, and GitHub OAuth end to end. Apple remains disabled by the owner's choice.
+2. **Verify coding agents on Windows.** Codex and Claude runtimes are available on this PC, but full live prompt/session/handoff flows were not all verified. Cursor Agent CLI `2026.12.29-c9d2c23` is installed in the user profile and `agent acp --help` responds. Cursor authentication and live prompts/handoffs are still unverified. Verify connect, send, resume, interrupt, and cross-provider context confirmation.
+3. **Verify external actions with authorized test resources.** Exercise GitHub repository reads/writes and Vercel deployment/environment actions, including denied permission, cancellation, and secret redaction states. Do not treat simulated responses or unit tests as live provider evidence.
+4. **Finish Windows distribution.** Current direct EXE installers are unsigned; Windows can warn or block them. Do not tell users to disable security. The owner's selected final path is Microsoft Store: reserve the app identity, build the matching package, test clean install/update/uninstall, and submit for Microsoft's certification. The package is not published until those steps pass.
+5. **Cut and document the release.** After the checks above, bump version and changelog, run the full release pipeline, verify assets and hashes, publish v1.0.0, and retain prior releases.
 
-- [x] Repository grid/list, search, multi-filtering, sorting, and detail views.
-- [x] Local favorites and collections.
-- [x] Manual refresh and sync feedback.
+## Deferred beyond v1.0
 
-## Phase 4 — Overview, activity, and explore
-
-- [x] Real repository totals and primary-language mix.
-- [x] Public activity feed with source and 30-day/300-event limitation label.
-- [x] Public repository exploration with rate-limit feedback.
-- [x] Defer contribution heatmap and historical commit analytics until implemented from a verified source.
-
-## Phase 5 — Production readiness
-
-- [x] Add Alembic migrations and backend security/workflow tests.
-- [ ] Add CI, browser end-to-end checks and deployment configuration.
-- [ ] Verify responsive layouts and keyboard access at required widths.
-- [ ] Configure secrets, PostgreSQL, HTTPS, and OAuth callback in a deployment environment.
-- [ ] Select a project license with the owner; no license is selected yet.
-
-## Later
-
-- GitHub App with explicit read-only repository permissions, installation selection, and private repository access.
-- Contribution and commit analytics with documented definitions and coverage.
-- Optional notifications, exports, notes, comparison tools, and account preferences.
-- Consider Redis/background jobs only when synchronization volume or latency supports the added system.
-
-## AI workspace update
-
-- [x] GitHub token connection and OAuth setup screen.
-- [x] Shared conversations, API providers, local CLI adapters and Cursor cloud tasks.
-- [x] Repository creation, reviewed diffs, base checks and draft PR publication.
-- [x] Backend-only server keys, per-account authorization, encrypted user keys and redacted validation errors.
-- [ ] Verify live OAuth, provider and GitHub write flows with user credentials.
+- Apple sign-in until the owner elects to enroll in Apple Developer and provides the required provider configuration.
+- GitHub App migration for least-privilege private-repository access; the current personal-token connection may grant broader access.
+- Long-range activity/contribution analytics until the source data and calculation coverage are defined.
+- Remote automation triggers, teams, billing, and cross-device project-file synchronization.

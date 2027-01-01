@@ -4,7 +4,9 @@ L'identità DevPulse è separata dai permessi GitHub e dai file del workspace. I
 
 ## Stato attuale
 
-Il codice supporta email/password, conferma con codice, recupero password e OAuth Google, Apple e GitHub. Il progetto Supabase gestito e SMTP Resend sono configurati; il login email/password con codice OTP è stato verificato con un account reale il 2026-12-08. Google e GitHub sono abilitati nel provider, ma i rispettivi flussi OAuth non sono ancora stati verificati end-to-end. Apple è disattivato su scelta del proprietario, che non dispone di un account Apple Developer. I test automatici del servizio account usano anche risposte simulate e non certificano la disponibilità dei provider reali.
+Stato aggiornato al 1 gennaio 2027: il progetto Supabase DevPulse Accounts è **in pausa**. Perciò il servizio account non è raggiungibile e email/password, invio dei codici e OAuth non sono al momento disponibili. Il progetto va ripreso dalla dashboard Supabase prima di ripetere i controlli.
+
+Storico: il login email/password con codice OTP è stato verificato con un account reale il 2026-12-08, quando il progetto era attivo. Google e GitHub risultavano abilitati nel provider, ma i rispettivi callback OAuth non erano stati verificati end-to-end. Apple è disattivato su scelta del proprietario. I test automatici del servizio account usano anche risposte simulate e non certificano la disponibilità dei provider reali.
 
 ## Configurazione centralizzata
 
