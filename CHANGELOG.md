@@ -10,7 +10,7 @@ Le versioni pubblicate sono immutabili. Ogni nuova release include note, install
 - Consultazione di DevPulse AI dalla stessa chat: dopo la conferma, il servizio gestito riceve la conversazione recente e solo i file GitHub indicati dall’utente; risposta, proposte e bozze tornano nel transcript condiviso e il prossimo agente può riceverle nel passaggio di contesto.
 - Claude Code si collega tramite la CLI ufficiale locale e l’account autenticato dall’utente. DevPulse non richiede né conserva il token Claude.
 - Il pulsante Sign in avvia l’accesso ufficiale a Claude direttamente dalla scheda Agents; le variabili globali Anthropic/OpenRouter non possono reindirizzare la CLI senza scelta dell’utente.
-- Guida Cursor aggiornata con il controllo dell’installazione, l’installer PowerShell per Windows, il login ufficiale e la verifica ACP in DevPulse.
+- Guide passo passo per Codex, Claude Code e Cursor con comandi PowerShell copiabili, controllo CLI, login ufficiale, verifica in DevPulse e istruzioni di recupero.
 - Claude lavora in restricted mode: gli strumenti file restano limitati alla cartella selezionata e hook, MCP e personalizzazioni del progetto non vengono caricati.
 - Ask usa la permission mode `manual` prevista dalla CLI Claude; il cambio agente nella chat condivisa mostra una conferma DevPulse prima di trasferire il contesto.
 - Cursor Agent usa un processo ACP per cartella di progetto e il modello viene selezionato solo tramite le opzioni dichiarate dal runtime.
@@ -32,6 +32,7 @@ Le versioni pubblicate sono immutabili. Ogni nuova release include note, install
 
 - 64 test backend, 10 test desktop e 8 test del gateway account passati. GitHub Actions esegue questi controlli insieme a lint e build frontend.
 - Build TypeScript/Vite completata. Resta l’avviso di bundle grandi dovuto a Monaco Editor.
+- GitHub Actions ha compilato e verificato l’installer online e quello offline su Windows; gli artefatti della CI sono non firmati e scadono dopo 7 giorni.
 - Build del pacchetto desktop completata; smoke test su 24 pagine, API locale, progetto temporaneo ed editor passato.
 - Audit npm: nessuna vulnerabilità nelle dipendenze di produzione; il tree completo segnala solo 12 vulnerabilità basse nelle dipendenze di sviluppo.
 - [Preview aggiornata su Vercel](https://devpulse-git-codex-devpul-5ded6b-iacopoferrieri9-1139s-projects.vercel.app), pronta e protetta dall’accesso Vercel. Include la chat condivisa, il collegamento a DevPulse AI, la guida Cursor aggiornata e il messaggio di recupero per gli errori DNS Supabase; production non è stata modificata.
