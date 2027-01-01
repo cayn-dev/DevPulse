@@ -4,7 +4,7 @@ import { Input, Panel } from './Primitives'
 import type { NativeSession } from '../lib/runtime'
 import '../styles/reference-workspace.css'
 
-export const providerNames: Record<string, string> = { codex: 'OpenAI Codex', claude: 'Claude Agent', cursor: 'Cursor Agent' }
+export const providerNames: Record<string, string> = { codex: 'OpenAI Codex', claude: 'Claude Code', cursor: 'Cursor Agent' }
 export function sessionUrl(session: NativeSession) {
   const query = new URLSearchParams({agent: session.provider, session: session.id})
   if (session.project_id) query.set('project', session.project_id)

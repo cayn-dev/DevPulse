@@ -21,3 +21,4 @@ backend/workspaces/
 .cache/
 preview-dist/
 
+.vercel

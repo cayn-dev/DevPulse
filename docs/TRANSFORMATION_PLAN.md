@@ -1,5 +1,7 @@
 # Unified Developer Workspace — audit and implementation plan
 
+> This file records the starting audit and original implementation plan. Current capabilities and the remaining release checks are in `CHANGELOG.md` and `AI_INTEGRATIONS.md`.
+
 ## Initial audit
 
 The existing application is a browser application, not a desktop app. It uses React 19, TypeScript, Vite, React Router, TanStack Query, Motion, Recharts and custom CSS/Tailwind tokens. The FastAPI backend uses SQLAlchemy, SQLite, Alembic, HTTPX and Fernet. Two migrations exist. GitHub OAuth uses PKCE/browser-bound state and HttpOnly sessions, with personal tokens as an explicit alternative. Credentials stay on the backend. Twenty-three isolated backend tests and a production frontend build passed before this transformation.
@@ -11,7 +13,7 @@ The dashboard-first navigation and purple accent conflict with the new brief. Sh
 ## Technical plan
 
 1. Preserve React/FastAPI and working GitHub features; introduce a neutral glass design system and grouped workspace navigation. Separate local workspace entry from GitHub connection.
-2. Add a Universal Agent Runtime using Codex App Server, Claude Agent SDK and Cursor ACP where supported. Use capability detection, persistent RPC processes, event streams, permission decisions, interruption, official session APIs and provider-scoped UI. Do not invent models, account plans or usage.
+2. The Universal Agent Runtime uses Codex App Server, the official Claude Code CLI and Cursor ACP where supported. Use capability detection, native session IDs, event streams, permission modes, interruption and provider-scoped UI. Do not read provider sign-in tokens or invent models, account plans or usage.
 3. Add a project registry, file explorer, Monaco editor, optimistic saves, diffs and explicit Git operations. Resolve every file path inside its registered project and exclude secrets/Git internals.
 4. Add DevPulse workspace tools, tasks, security/session management and truthful local analytics. Keep the existing API assistant distinct from external coding agents.
 5. Add Vercel's real API integration, deployment confirmation and status/log views, with encrypted credentials and verified connection status.

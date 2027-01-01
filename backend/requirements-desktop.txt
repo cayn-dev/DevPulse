@@ -1,2 +1,1 @@
 pillow>=11,<14
-claude-agent-sdk==0.2.178

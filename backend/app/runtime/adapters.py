@@ -67,7 +67,7 @@ class CodexAdapter(Adapter):
         if not self.rpc or self.rpc.closed or self.rpc.process.returncode is not None:
             self.rpc = JsonRpcProcess([shutil.which("codex"), "app-server", "--listen", "stdio://"], self.on_event)
             await self.rpc.start()
-            result = await self.rpc.request("initialize", {"clientInfo": {"name": "devpulse", "title": "DevPulse", "version": "0.4.0"}, "capabilities": {"experimentalApi": False}})
+            result = await self.rpc.request("initialize", {"clientInfo": {"name": "devpulse", "title": "DevPulse", "version": "0.5.0"}, "capabilities": {"experimentalApi": False}})
             self.version = result.get("userAgent")
             await self.rpc.notify("initialized")
         data = await self.rpc.request("account/read", {"refreshToken": False})
@@ -188,20 +188,52 @@ class CodexAdapter(Adapter):
 class CursorAdapter(Adapter):
     provider, name = "cursor", "Cursor Agent"
 
+    def __init__(self, owner, state):
+        super().__init__(owner, state)
+        self.project_rpcs = {}
+        self.session_rpcs = {}
+        self.session_model_options = {}
+        self.agent_capabilities = {}
+
     def installed(self):
         return bool(shutil.which("agent") or shutil.which("cursor-agent"))
 
-    async def connect(self):
+    async def _rpc_for(self, cwd):
         if not self.installed():
-            raise RuntimeErrorSafe("Cursor CLI is not installed. Install it from cursor.com/cli; the editor alone is not the CLI.")
-        if not self.rpc:
-            self.rpc = JsonRpcProcess([shutil.which("agent") or shutil.which("cursor-agent"), "acp"], self.on_event)
-            await self.rpc.start()
-            result = await self.rpc.request("initialize", {"protocolVersion": 1, "clientInfo": {"name": "devpulse", "version": "0.4.0"}, "clientCapabilities": {"fs": {"readTextFile": False, "writeTextFile": False}, "terminal": False}})
+            raise RuntimeErrorSafe("Cursor Agent CLI is not installed. On Windows, install it from https://cursor.com/install?win32=true, then restart DevPulse.")
+        directory = Path(cwd or Path.home()).resolve()
+        if not directory.is_dir():
+            raise RuntimeErrorSafe("The selected Cursor project folder is unavailable.")
+        key = os.path.normcase(str(directory))
+        current = self.project_rpcs.get(key)
+        if current and not current.closed and current.process and current.process.returncode is None:
+            self.rpc = current
+            return current
+
+        executable = shutil.which("agent") or shutil.which("cursor-agent")
+        rpc = None
+
+        async def receive(message):
+            await self.on_event(message, rpc=rpc)
+
+        rpc = JsonRpcProcess([executable, "acp"], receive, cwd=str(directory))
+        try:
+            await rpc.start()
+            result = await rpc.request("initialize", {"protocolVersion": 1, "clientInfo": {"name": "devpulse", "version": "0.5.0"}, "clientCapabilities": {"fs": {"readTextFile": False, "writeTextFile": False}, "terminal": False}})
             self.version = result.get("agentInfo", {}).get("version")
             self.agent_capabilities = result.get("agentCapabilities", {})
             self.capabilities.update({"history_import": bool(self.agent_capabilities.get("loadSession")), "models": False, "account": False, "usage": False, "archive": False, "login": True})
-        await self.rpc.request("authenticate", {"methodId": "cursor_login"})
+            await rpc.request("authenticate", {"methodId": "cursor_login"})
+        except Exception:
+            await rpc.close()
+            raise
+
+        self.project_rpcs[key] = rpc
+        self.rpc = rpc
+        return rpc
+
+    async def connect(self, cwd=None):
+        await self._rpc_for(cwd)
         self.status = "connected"
         return self.info()
 
@@ -211,21 +243,30 @@ class CursorAdapter(Adapter):
 
     async def list_sessions(self, cwd=None):
         self.assert_connected()
+        rpc = await self._rpc_for(cwd)
         if not self.agent_capabilities.get("sessionCapabilities", {}).get("list"):
             return []
-        result = await self.rpc.request("session/list", {**({"cwd": cwd} if cwd else {})})
+        result = await rpc.request("session/list", {**({"cwd": cwd} if cwd else {})})
         return [{"id": r["sessionId"], "title": r.get("title", "Cursor session"), "cwd": r.get("cwd"), "provider": self.provider, "updated_at": r.get("updatedAt"), "imported": True} for r in result.get("sessions", [])]
 
     async def create(self, cwd, model, mode):
         self.assert_connected()
-        result = await self.rpc.request("session/new", {"cwd": cwd, "mcpServers": []})
-        self._models(result)
+        rpc = await self._rpc_for(cwd)
+        result = await rpc.request("session/new", {"cwd": str(Path(cwd).resolve()), "mcpServers": []})
+        self._models(result, result["sessionId"])
         if mode:
-            await self.rpc.request("session/set_mode", {"sessionId": result["sessionId"], "modeId": mode})
+            await rpc.request("session/set_mode", {"sessionId": result["sessionId"], "modeId": mode})
+        self.session_rpcs[result["sessionId"]] = rpc
         return result["sessionId"]
 
-    def _models(self, result):
-        self.models = [{"id": m["modelId"], "name": m.get("name", m["modelId"])} for m in result.get("models", {}).get("availableModels", [])]
+    def _models(self, result, sid):
+        option = next((row for row in result.get("configOptions", []) if row.get("category") == "model" and row.get("type") == "select"), None)
+        options = option.get("options", []) if option else []
+        flattened = []
+        for row in options:
+            flattened.extend(row.get("options", []) if isinstance(row.get("options"), list) else [row])
+        self.models = [{"id": m["value"], "name": m.get("name", m["value"])} for m in flattened if isinstance(m, dict) and isinstance(m.get("value"), str)]
+        self.session_model_options[sid] = {"config_id": option.get("id"), "values": {m["id"] for m in self.models}} if option else {"config_id": None, "values": set()}
         self.capabilities["models"] = bool(self.models)
         modes = result.get("modes", {}).get("availableModes", [])
         if modes:
@@ -233,10 +274,12 @@ class CursorAdapter(Adapter):
 
     async def resume(self, sid, cwd, mode="ask", model=None):
         self.assert_connected()
+        rpc = await self._rpc_for(cwd)
         if not self.agent_capabilities.get("loadSession"):
             raise RuntimeErrorSafe("This Cursor runtime does not expose session loading.")
-        result = await self.rpc.request("session/load", {"sessionId": sid, "cwd": cwd, "mcpServers": []})
-        self._models(result)
+        result = await rpc.request("session/load", {"sessionId": sid, "cwd": str(Path(cwd).resolve()), "mcpServers": []})
+        self._models(result, sid)
+        self.session_rpcs[sid] = rpc
         return result
 
     async def read(self, sid):
@@ -244,17 +287,25 @@ class CursorAdapter(Adapter):
 
     async def send_message(self, session, text, model=None, mode="ask"):
         sid = session["id"]
-        await self.rpc.request("session/set_mode", {"sessionId": sid, "modeId": mode})
-        if model and self.capabilities.get("models"):
-            await self.rpc.request("session/set_model", {"sessionId": sid, "modelId": model})
+        rpc = self.session_rpcs.get(sid) or await self._rpc_for(session.get("cwd"))
+        self.session_rpcs[sid] = rpc
+        await rpc.request("session/set_mode", {"sessionId": sid, "modeId": mode})
+        if model:
+            option = self.session_model_options.get(sid, {})
+            if model not in option.get("values", set()):
+                raise RuntimeErrorSafe("This Cursor session does not offer that model. Choose one of its listed models or use the runtime default.")
+            await rpc.request("session/set_config_option", {"sessionId": sid, "configId": option["config_id"], "value": model})
         self.emit(sid, "turn_started", {})
-        result = await self.rpc.request("session/prompt", {"sessionId": sid, "prompt": [{"type": "text", "text": text}]}, timeout=1800)
+        result = await rpc.request("session/prompt", {"sessionId": sid, "prompt": [{"type": "text", "text": text}]}, timeout=1800)
         self.state.release(sid)
         self.emit(sid, "turn_completed", result)
         self.state.save()
 
     async def interrupt(self, sid):
-        await self.rpc.notify("session/cancel", {"sessionId": sid})
+        rpc = self.session_rpcs.get(sid, self.rpc)
+        if not rpc:
+            raise RuntimeErrorSafe("Cursor session is disconnected. Verify the Cursor connection and resume it.")
+        await rpc.notify("session/cancel", {"sessionId": sid})
         self.state.release(sid, "interrupted")
 
     async def archive(self, sid):
@@ -268,16 +319,21 @@ class CursorAdapter(Adapter):
             result = {"outcome": {"outcome": "selected", "optionId": selected["optionId"]}}
         else:
             result = {"outcome": {"outcome": "cancelled"}}
-        await self.rpc.reply(approval["request_id"], result)
+        rpc = self.session_rpcs.get(approval["session_id"], self.rpc)
+        if not rpc:
+            raise RuntimeErrorSafe("Cursor session is disconnected. Reconnect before approving this request.")
+        await rpc.reply(approval["request_id"], result)
 
-    async def on_event(self, message):
+    async def on_event(self, message, rpc=None):
+        rpc = rpc or self.rpc
         method, params = message.get("method", ""), message.get("params", {})
         sid = params.get("sessionId")
         if "id" in message:
             if method == "session/request_permission":
                 await self.approval(method, message["id"], params, sid)
             else:
-                await self.rpc.send({"jsonrpc": "2.0", "id": message["id"], "error": {"code": -32601, "message": "Client capability not supported"}})
+                if rpc:
+                    await rpc.send({"jsonrpc": "2.0", "id": message["id"], "error": {"code": -32601, "message": "Client capability not supported"}})
         elif method == "session/update":
             update = params.get("update", {})
             kind = update.get("sessionUpdate")
@@ -293,7 +349,20 @@ class CursorAdapter(Adapter):
             else:
                 self.emit(sid, "tool" if kind in {"tool_call", "tool_call_update"} else "runtime", update)
         elif method == "runtime/disconnected":
-            self.status, self.error = "connection_error", "Cursor runtime disconnected."
+            if rpc is self.rpc:
+                self.status, self.error = "connection_error", "Cursor runtime disconnected."
             for session in list(self.state.sessions.values()):
-                if session["owner"] == self.owner and session["provider"] == self.provider:
+                if session["owner"] == self.owner and session["provider"] == self.provider and (rpc is None or self.session_rpcs.get(session["id"]) is rpc):
                     self.state.release(session["id"], "interrupted")
+
+    async def dispose(self):
+        rpcs = set(self.project_rpcs.values())
+        if self.rpc:
+            rpcs.add(self.rpc)
+        for rpc in rpcs:
+            await rpc.close()
+        self.project_rpcs.clear()
+        self.session_rpcs.clear()
+        self.session_model_options.clear()
+        self.rpc = None
+        await super().dispose()

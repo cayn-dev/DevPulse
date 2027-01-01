@@ -12,16 +12,16 @@ const agents = {
     trouble: 'Se PowerShell non trova codex, termina l’installazione della CLI, riapri PowerShell e riavvia DevPulse. Se non compare un account, ripeti il login nel terminale Windows dello stesso utente.'
   },
   claude: {
-    name: 'Claude Agent', install: 'DevPulse usa l’Anthropic Agent SDK con una chiave API della Console Anthropic. L’abbonamento claude.ai/Claude Code non include l’uso API, che viene fatturato separatamente. Non inserire qui password o token dell’account Claude.',
-    url: 'https://platform.claude.com/settings/keys', check: '', login: '',
-    auth: 'Apri le impostazioni Anthropic qui sotto. Inserisci la chiave e il Model ID, premi Save credential e torna a questa guida. La chiave viene cifrata nel backend locale.',
-    trouble: 'Se la verifica viene rifiutata, controlla credito, permessi e modello nella console Anthropic. L’accesso alla chat Claude nel browser e l’accesso API si configurano separatamente.'
+    name: 'Claude Code', install: 'Installa la CLI ufficiale Claude Code per Windows usando la guida Anthropic. Poi riavvia DevPulse per rilevare il comando nel PATH.',
+    url: 'https://code.claude.com/docs/en/quickstart', check: 'claude --version', login: 'claude auth login',
+    auth: 'Apri Agents e premi Sign in su Claude Code. Si aprirà la finestra ufficiale di accesso; completa la procedura Anthropic nel browser e poi torna in DevPulse. L’account resta nel profilo Claude locale di questo PC. DevPulse ignora le variabili globali Anthropic/OpenRouter, così non cambia provider o tariffazione senza avvisarti.',
+    trouble: 'Se il comando non è trovato, completa l’installazione della CLI, chiudi e riapri DevPulse. Se dopo il login la verifica resta in attesa, apri PowerShell e controlla `claude auth status`, poi torna in Agents e premi Verify connection.'
   },
   cursor: {
-    name: 'Cursor Agent', install: 'Su Windows installa la CLI ufficiale da PowerShell. Al termine chiudi e riapri DevPulse, così rileva il comando agent aggiornato nel PATH.',
-    url: 'https://cursor.com/cli', installCommand: "irm 'https://cursor.com/install?win32=true' | iex", check: 'agent --version', login: 'agent login',
-    auth: 'Accedi con il tuo account Cursor da PowerShell. Dopo la conferma del browser torna qui. DevPulse avvia il comando agent acp per collegarsi.',
-    trouble: 'Se è installato solo l’editor, installa anche la CLI Windows. Se agent acp non è riconosciuto, aggiorna la CLI e riavvia DevPulse.'
+    name: 'Cursor Agent', install: 'Prima controlla il comando. Se `agent --version` non è disponibile, apri PowerShell ed esegui l’installer qui sotto; poi riavvia DevPulse. Se è già installato, salta l’installer.',
+    url: 'https://cursor.com/install?win32=true', check: 'agent --version', login: 'agent login',
+    auth: 'Completa il login Cursor nel browser quando richiesto. Torna in DevPulse e verifica la connessione: DevPulse avvia il CLI come processo locale tramite ACP, nella cartella del progetto selezionato.',
+    trouble: 'Se PowerShell non trova `agent`, chiudi e riapri DevPulse dopo l’installazione. Se il CLI non riconosce `agent acp`, aggiorna Cursor Agent con `agent update`, poi riavvia DevPulse e verifica di nuovo.'
   }
 }
 type Agent = keyof typeof agents
@@ -55,8 +55,8 @@ function SetupSteps({id, agent}: {id: Agent; agent: typeof agents[Agent]}) {
   }
   return <section aria-label={'Configurazione '+agent.name}>
     <ol className="setup-steps">
-      <li><h3>Prepara {agent.name}</h3><p>{agent.install}</p><a href={agent.url} target="_blank" rel="noreferrer">{id==='claude'?'Apri la console Anthropic':id==='cursor'?'Apri Cursor CLI':'Apri la guida di installazione'} ↗</a>{'installCommand' in agent&&command(agent.installCommand)}{agent.check&&command(agent.check)}</li>
-      <li><h3>Collega il tuo account</h3><p>{agent.auth}</p>{agent.login?command(agent.login):<Link to="/app/providers?provider=anthropic">Apri le impostazioni Anthropic →</Link>}</li>
+      <li><h3>Prepara {agent.name}</h3><p>{agent.install}</p>{agent.check&&command(agent.check)}{id==='cursor'&&command("irm 'https://cursor.com/install?win32=true' | iex")}<a href={agent.url} target="_blank" rel="noreferrer">{id==='claude'?'Apri la guida ufficiale Claude Code':id==='cursor'?'Apri lo script ufficiale Cursor per Windows':'Apri la guida di installazione'} ↗</a></li>
+      <li><h3>Collega il tuo account</h3><p>{agent.auth}</p>{agent.login?<>{command(agent.login)}<Link to="/app/agents">Apri Agents e avvia l’accesso →</Link></>:<Link to="/app/providers?provider=anthropic">Apri le impostazioni Anthropic →</Link>}</li>
       <li><h3>Verifica in DevPulse</h3>{preview?<p>Per verificare la CLI o il tuo account usa <a href="/download">DevPulse Desktop per Windows</a>.</p>:<><p>La verifica controlla il runtime e l’accesso all’account sul tuo computer.</p><Button loading={verify.isPending} onClick={()=>verify.mutate()}>Verifica {agent.name}</Button>
       {connection?.status==='connected'&&<p role="status">Collegato · {connection.models?.length||0} modelli rilevati</p>}
       {(verify.error||states.error)&&<p role="alert">{(verify.error||states.error)?.message}</p>}
