@@ -20,11 +20,11 @@ const agents = {
     trouble: 'Se il comando non è trovato, completa l’installazione della CLI, chiudi e riapri DevPulse. Se dopo il login la verifica resta in attesa, apri PowerShell e controlla `claude auth status`, poi torna in Agents e premi Verify connection.'
   },
   cursor: {
-    name: 'Cursor Agent', install: 'In Windows PowerShell, incolla il comando e premi Invio. Attendi che finisca, poi riavvia DevPulse. Se agent è già installato, salta questo passaggio.',
+    name: 'Cursor Agent', install: 'In Windows PowerShell, incolla il comando e premi Invio. Quando termina, torna in DevPulse e premi Verifica: l’installazione standard per utente viene rilevata anche se Windows non ha ancora aggiornato il PATH. Se non compare, riavvia DevPulse.',
     url: 'https://cursor.com/install?win32=true', check: 'agent --version', login: 'agent login',
     installCommand: "irm 'https://cursor.com/install?win32=true' | iex",
     auth: 'Completa il login Cursor nel browser quando richiesto. Torna in DevPulse e verifica la connessione: DevPulse avvia il CLI come processo locale tramite ACP, nella cartella del progetto selezionato.',
-    trouble: 'Se PowerShell non trova `agent`, chiudi e riapri DevPulse dopo l’installazione. Se il CLI non riconosce `agent acp`, aggiorna Cursor Agent con `agent update`, poi riavvia DevPulse e verifica di nuovo.'
+    trouble: 'Se PowerShell non trova `agent`, chiudi e riapri PowerShell. DevPulse rileva anche l’installazione standard nella cartella utente; se resta non disponibile, riavvia DevPulse. Se il CLI non riconosce `agent acp`, aggiorna Cursor Agent con `agent update`, poi verifica di nuovo.'
   }
 }
 type Agent = keyof typeof agents

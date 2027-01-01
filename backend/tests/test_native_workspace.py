@@ -11,7 +11,7 @@ from app.models.projects import LocalProject
 from app.models.ai import AIThread
 from app.runtime.adapters import CodexAdapter, CursorAdapter
 from app.runtime.state import RuntimeState
-from app.runtime.transport import child_environment
+from app.runtime.transport import RuntimeErrorSafe, child_environment
 from test_ai_workspace import env
 
 
@@ -140,6 +140,28 @@ def test_cursor_uses_project_scoped_acp_process_and_advertised_model_option(monk
         assert ("session/set_config_option", {"sessionId": Path(rpc.cwd).name, "configId": "model", "value": "model-a"}) in rpc.requests
         assert all(method != "session/set_model" for method, _ in rpc.requests)
         assert rpc.closed
+
+
+def test_cursor_finds_standard_windows_user_install_when_process_path_is_stale(tmp_path):
+    install = tmp_path / "cursor-agent"
+    install.mkdir()
+    cli = install / "agent.cmd"
+    cli.write_text("@echo off\n", encoding="utf-8")
+
+    assert CursorAdapter._profile_executable(tmp_path) == str(cli)
+
+
+def test_cursor_wraps_windows_command_shim_safely():
+    cli = r"C:\Users\Developer Name\AppData\Local\cursor-agent\agent.cmd"
+
+    command = CursorAdapter._command(cli, "acp", windows=True)
+
+    assert command == '"' + cli + '" acp'
+
+
+def test_cursor_rejects_windows_command_shims_with_shell_metacharacters():
+    with pytest.raises(RuntimeErrorSafe):
+        CursorAdapter._command(r"C:\Users\Dev&Test\cursor-agent\agent.cmd", "acp", windows=True)
 
 
 def test_shared_conversation_requires_and_transfers_context_on_agent_switch(workstation, env, monkeypatch):

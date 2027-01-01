@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import subprocess
 from uuid import uuid4
 
 from app.runtime.state import now, redact
@@ -195,11 +196,41 @@ class CursorAdapter(Adapter):
         self.session_model_options = {}
         self.agent_capabilities = {}
 
+    @staticmethod
+    def _profile_executable(local_app_data=None):
+        root = local_app_data or os.environ.get("LOCALAPPDATA")
+        if not root:
+            return None
+        install = Path(root) / "cursor-agent"
+        for name in ("agent.cmd", "cursor-agent.cmd", "agent.exe", "cursor-agent.exe"):
+            candidate = install / name
+            if candidate.is_file():
+                return str(candidate)
+        return None
+
+    def executable(self):
+        executable = shutil.which("agent") or shutil.which("cursor-agent")
+        if executable:
+            return executable
+        return self._profile_executable() if os.name == "nt" else None
+
     def installed(self):
-        return bool(shutil.which("agent") or shutil.which("cursor-agent"))
+        return bool(self.executable())
+
+    @staticmethod
+    def _command(executable, *args, windows=None):
+        if windows is None:
+            windows = os.name == "nt"
+        if windows and Path(executable).suffix.lower() in {".cmd", ".bat"}:
+            if any(char in str(value) for value in (executable, *args) for char in '&|<>^()%!"\n\r'):
+                raise RuntimeErrorSafe("The Cursor CLI path contains unsupported command characters. Reinstall Cursor Agent in a standard Windows path.")
+            arguments = subprocess.list2cmdline(list(map(str, args)))
+            return '"' + str(executable) + '"' + (" " + arguments if arguments else "")
+        return [str(executable), *map(str, args)]
 
     async def _rpc_for(self, cwd):
-        if not self.installed():
+        executable = self.executable()
+        if not executable:
             raise RuntimeErrorSafe("Cursor Agent CLI is not installed. On Windows, install it from https://cursor.com/install?win32=true, then restart DevPulse.")
         directory = Path(cwd or Path.home()).resolve()
         if not directory.is_dir():
@@ -210,13 +241,12 @@ class CursorAdapter(Adapter):
             self.rpc = current
             return current
 
-        executable = shutil.which("agent") or shutil.which("cursor-agent")
         rpc = None
 
         async def receive(message):
             await self.on_event(message, rpc=rpc)
 
-        rpc = JsonRpcProcess([executable, "acp"], receive, cwd=str(directory))
+        rpc = JsonRpcProcess(self._command(executable, "acp"), receive, cwd=str(directory))
         try:
             await rpc.start()
             result = await rpc.request("initialize", {"protocolVersion": 1, "clientInfo": {"name": "devpulse", "version": "0.5.0"}, "clientCapabilities": {"fs": {"readTextFile": False, "writeTextFile": False}, "terminal": False}})
