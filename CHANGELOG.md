@@ -30,11 +30,11 @@ Le versioni pubblicate sono immutabili. Ogni nuova release include note, install
 
 ### Verifiche
 
-- 63 test backend e 10 test desktop passati. I test account e Vercel usano provider simulati e non certificano OAuth o operazioni remote con token personali.
+- 64 test backend, 10 test desktop e 8 test del gateway account passati. GitHub Actions esegue questi controlli insieme a lint e build frontend.
 - Build TypeScript/Vite completata. Resta l’avviso di bundle grandi dovuto a Monaco Editor.
 - Build del pacchetto desktop completata; smoke test su 24 pagine, API locale, progetto temporaneo ed editor passato.
 - Audit npm: nessuna vulnerabilità nelle dipendenze di produzione; il tree completo segnala solo 12 vulnerabilità basse nelle dipendenze di sviluppo.
-- [Preview aggiornata su Vercel](https://devpulse-maoaawys8-iacopoferrieri9-1139s-projects.vercel.app), pronta sul commit `deb1539` e protetta dall’accesso Vercel. Include la chat condivisa, il collegamento a DevPulse AI, la guida Cursor aggiornata e il messaggio di recupero per gli errori DNS Supabase; production non è stata modificata.
+- [Preview aggiornata su Vercel](https://devpulse-git-codex-devpul-5ded6b-iacopoferrieri9-1139s-projects.vercel.app), pronta e protetta dall’accesso Vercel. Include la chat condivisa, il collegamento a DevPulse AI, la guida Cursor aggiornata e il messaggio di recupero per gli errori DNS Supabase; production non è stata modificata.
 - `git diff --check` completato. I test account non certificano i provider OAuth reali e i test Vercel non sostituiscono una prova con il token personale.
 
 ### Limiti
@@ -46,7 +46,7 @@ Le versioni pubblicate sono immutabili. Ogni nuova release include note, install
 - Progetto Supabase DevPulse Accounts creato in Europa; callback web/desktop configurati e SMTP Resend attivo. Il flusso email/password, codice OTP e verifica dell'indirizzo è stato completato con un account reale il 2026-12-08.
 - Google e GitHub risultano configurati come provider Supabase, ma i rispettivi accessi OAuth non sono ancora stati verificati end-to-end. Apple resta disattivato su scelta del proprietario, che non dispone di un account Apple Developer.
 - Le variabili Supabase sono configurate solo in Vercel Production, come autorizzato; la preview corrente mostra l’interfaccia ma non offre il login account.
-- L’endpoint account Production restituisce 502 perché l’hostname Supabase configurato non si risolve al momento dell’audit; il provider live resta da ripristinare e verificare.
+- L’endpoint account Production restituisce 502 mentre il progetto Supabase è in pausa; il provider live resta da ripristinare e verificare dopo la ripresa.
 - Nessuna nuova release Windows pubblicata; firma del publisher e verifiche finali di installazione ancora da completare.
 - Questa voce non equivale al rilascio di v1.0 stabile.
 
