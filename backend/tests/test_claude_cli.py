@@ -50,6 +50,7 @@ def test_claude_connection_uses_official_cli_auth(monkeypatch, tmp_path):
 def test_claude_setup_does_not_require_api_key(monkeypatch, tmp_path):
     adapter = ClaudeAdapter("owner", RuntimeState(tmp_path / "runtime.json"))
     monkeypatch.setattr(adapter, "installed", lambda: True)
+    monkeypatch.setattr(adapter, "executable", lambda: "claude")
     capture = iter(("2.1.330\n", json.dumps({"loggedIn": False, "authMethod": "none"})))
 
     async def fake_capture(*_args, **_kwargs):
