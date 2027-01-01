@@ -6,7 +6,14 @@ Le versioni pubblicate sono immutabili. Ogni nuova release include note, install
 
 ### Novità
 
-- Chat condivisa DevPulse per Codex, Claude Agent e Cursor: il transcript rimane unico nell’app, con sessioni native separate per provider. Il cambio agente richiede conferma e trasferisce fino a 24 messaggi recenti, massimo 30.000 caratteri, insieme al progetto selezionato al messaggio successivo.
+- Chat condivisa DevPulse per Codex, Claude Code e Cursor: il transcript rimane unico nell’app, con sessioni native separate per provider. Il cambio agente richiede conferma e trasferisce fino a 24 messaggi recenti, massimo 30.000 caratteri, insieme al progetto selezionato al messaggio successivo.
+- Consultazione di DevPulse AI dalla stessa chat: dopo la conferma, il servizio gestito riceve la conversazione recente e solo i file GitHub indicati dall’utente; risposta, proposte e bozze tornano nel transcript condiviso e il prossimo agente può riceverle nel passaggio di contesto.
+- Claude Code si collega tramite la CLI ufficiale locale e l’account autenticato dall’utente. DevPulse non richiede né conserva il token Claude.
+- Il pulsante Sign in avvia l’accesso ufficiale a Claude direttamente dalla scheda Agents; le variabili globali Anthropic/OpenRouter non possono reindirizzare la CLI senza scelta dell’utente.
+- Guide passo passo per Codex, Claude Code e Cursor con comandi PowerShell copiabili, controllo CLI, login ufficiale, verifica in DevPulse e istruzioni di recupero.
+- Claude lavora in restricted mode: gli strumenti file restano limitati alla cartella selezionata e hook, MCP e personalizzazioni del progetto non vengono caricati.
+- Ask usa la permission mode `manual` prevista dalla CLI Claude; il cambio agente nella chat condivisa mostra una conferma DevPulse prima di trasferire il contesto.
+- Cursor Agent usa un processo ACP per cartella di progetto e il modello viene selezionato solo tramite le opzioni dichiarate dal runtime.
 - Pagina Environments Vercel con aggiunta, sostituzione e rimozione delle variabili. I valori Secret sono write-only nell’interfaccia; Config e Secret restano distinguibili per tipo e ambiente.
 - Controllo dei deployment Vercel attivi con annullamento confermato, oltre a trigger, log e redeploy già presenti.
 - Gateway web Vercel instradato per le nuove azioni; nessun valore di variabile viene restituito alla UI.
@@ -19,23 +26,28 @@ Le versioni pubblicate sono immutabili. Ogni nuova release include note, install
 - Il profilo conserva il nome corrente; nomi vuoti non vengono inviati al provider.
 - Sessioni account revocate vengono rimosse senza cancellare progetti o connessioni GitHub.
 - Il workspace resta accessibile quando il servizio account non è ancora configurato.
+- Errori DNS del progetto Supabase indicano di verificare il Project URL e che il progetto sia attivo; il dettaglio resta privo di hostname o credenziali.
 
 ### Verifiche
 
-- Compilazione frontend TypeScript/Vite completata, moduli FastAPI importati, sintassi Python compilata e `git diff --check` superato per questa revisione. Non sono stati eseguiti test automatici in questo passaggio.
-- 53 test backend passati, inclusi callback GitHub, configurazione gestita e conservazione dei dati dopo revoca.
-- 9 test gateway passati, inclusi Origin, cookie cifrati, PKCE, refresh, verifica email e recupero password.
-- Build TypeScript/Vite completata; 2 test dei file e repository web passati; endpoint pubblicato e schermata account controllati nella preview.
-- I test del servizio account usano un provider simulato e non certificano la disponibilità dei provider reali.
+- 64 test backend, 10 test desktop e 8 test del gateway account passati. GitHub Actions esegue questi controlli insieme a lint e build frontend.
+- Build TypeScript/Vite completata. Resta l’avviso di bundle grandi dovuto a Monaco Editor.
+- GitHub Actions ha compilato e verificato l’installer online e quello offline su Windows; gli artefatti della CI sono non firmati e scadono dopo 7 giorni.
+- Build del pacchetto desktop completata; smoke test su 24 pagine, API locale, progetto temporaneo ed editor passato.
+- Audit npm: nessuna vulnerabilità nelle dipendenze di produzione; il tree completo segnala solo 12 vulnerabilità basse nelle dipendenze di sviluppo.
+- [Preview aggiornata su Vercel](https://devpulse-git-codex-devpul-5ded6b-iacopoferrieri9-1139s-projects.vercel.app), pronta e protetta dall’accesso Vercel. Include la chat condivisa, il collegamento a DevPulse AI, la guida Cursor aggiornata e il messaggio di recupero per gli errori DNS Supabase; production non è stata modificata.
+- `git diff --check` completato. I test account non certificano i provider OAuth reali e i test Vercel non sostituiscono una prova con il token personale.
 
 ### Limiti
 
 - Il cambio agente invia contesto solo dopo conferma e insieme al messaggio seguente. I provider mantengono le proprie sessioni; non è una sincronizzazione delle cronologie interne tra Codex, Claude e Cursor.
-- Le nuove azioni Vercel sono state compilate e controllate staticamente; non sono state ancora provate con un token live, né è stata pubblicata una nuova build desktop o web con queste modifiche.
+- Il sito Vercel mostra la preview web; agenti nativi e cartelle locali funzionano solo nell’app desktop. In questa macchina Codex CLI è presente e Claude Code risulta autenticato, ma non è stata ancora eseguita una richiesta di generazione live; Cursor Agent CLI non è installato.
+- Le azioni Vercel sono coperte dai test, ma non sono ancora state provate con un token Vercel personale. Google e GitHub non sono stati completati end-to-end dopo OAuth.
 - Questo lavoro resta in preparazione: GitHub pubblica ancora 0.5.0, non esiste tag v1.0.0 e la firma Windows non è configurata. Apple resta disattivato.
 - Progetto Supabase DevPulse Accounts creato in Europa; callback web/desktop configurati e SMTP Resend attivo. Il flusso email/password, codice OTP e verifica dell'indirizzo è stato completato con un account reale il 2026-12-08.
 - Google e GitHub risultano configurati come provider Supabase, ma i rispettivi accessi OAuth non sono ancora stati verificati end-to-end. Apple resta disattivato su scelta del proprietario, che non dispone di un account Apple Developer.
-- Le variabili Supabase sono configurate in Vercel Production; il completamento del login email è stato osservato sulla preview pubblicata.
+- Le variabili Supabase sono configurate solo in Vercel Production, come autorizzato; la preview corrente mostra l’interfaccia ma non offre il login account.
+- L’endpoint account Production restituisce 502 mentre il progetto Supabase è in pausa; il provider live resta da ripristinare e verificare dopo la ripresa.
 - Nessuna nuova release Windows pubblicata; firma del publisher e verifiche finali di installazione ancora da completare.
 - Questa voce non equivale al rilascio di v1.0 stabile.
 

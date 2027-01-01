@@ -4,7 +4,6 @@ import { ArrowDown, ArrowRight, ArrowUpRight, BarChart3, GitBranch, LockKeyhole,
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Brand } from '../components/Brand'
 import { Button, IconButton } from '../components/Primitives'
-import { useTheme } from '../components/Theme'
 
 const connectionMessages: Record<string, string> = {
   github_not_configured: 'GitHub sign-in is not configured yet. Add the OAuth credentials to the API environment.',
@@ -18,7 +17,6 @@ const connectionMessages: Record<string, string> = {
 export function LandingPage() {
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
-  const { theme, toggleTheme } = useTheme()
   const [mobileMenu, setMobileMenu] = useState(false)
   const status = searchParams.get('status')
   const error = searchParams.get('error')
@@ -37,9 +35,6 @@ export function LandingPage() {
           <a href="#faq" onClick={() => setMobileMenu(false)}>FAQ</a>
         </nav>
         <div className="marketing-actions">
-          <button className="theme-switch marketing-theme" onClick={toggleTheme} aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}>
-            <span className={'theme-switch-knob ' + (theme === 'light' ? 'is-light' : '')} />
-          </button>
           <Button variant="quiet" className="marketing-login" onClick={() => { navigate('/connect') }}>Sign in</Button>
           <Button variant="primary" className="marketing-connect" onClick={() => { navigate('/connect') }}>Connect GitHub <ArrowRight size={15} /></Button>
           <IconButton className="marketing-menu" label={mobileMenu ? 'Close menu' : 'Open menu'} onClick={() => setMobileMenu((value) => !value)}>{mobileMenu ? <X size={19} /> : <Menu size={19} />}</IconButton>

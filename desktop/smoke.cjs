@@ -31,6 +31,7 @@ async function smoke(window, origin, desktopSession) {
     const deadline = new Promise((_, reject)=>{const timeout=setTimeout(()=>reject(new Error('Navigation timed out: '+route)), 20000); timeout.unref()});
     await Promise.race([window.loadURL(origin + '/app/' + route), deadline]);
     await until(window, '!!document.querySelector("main h1") && !!document.querySelector("nav")', route||'overview');
+    if(route==='') await until(window, 'document.querySelector("main").innerText.includes("SmokeProject")', 'overview project data');
     if (route.startsWith('code?')) {
       await until(window, '[...document.querySelectorAll("button")].some(b=>b.textContent.includes("README.md"))', 'file explorer');
       await window.webContents.executeJavaScript('[...document.querySelectorAll("button")].find(b=>b.textContent.includes("README.md")).click()');
@@ -46,7 +47,9 @@ async function smoke(window, origin, desktopSession) {
   if(settings.updateChannel!=='beta'||settings.notifications!==false)throw Error('Desktop preferences did not save');
   await window.webContents.executeJavaScript('window.devpulse.saveSettings({updateChannel:"stable"})');
   const account=await get('/api/account');
-  if(account.account||account.configured)throw Error('Isolated account should start disconnected');
+  // Public authentication configuration may intentionally be inherited by a
+  // developer build. The smoke profile must be signed out, not unconfigured.
+  if(account.account)throw Error('Isolated account should start signed out.');
   const rejected=await window.webContents.executeJavaScript('window.devpulse.startDownload("file:///C:/Windows/win.ini").then(()=>false,()=>true)');
   if(!rejected)throw Error('Unsafe download address accepted');
   if(process.env.DEVPULSE_SMOKE_NETWORK==='true'){

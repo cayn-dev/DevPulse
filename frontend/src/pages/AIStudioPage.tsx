@@ -9,7 +9,7 @@ import { ai, providerNames, type ChatMessage } from '../lib/ai'
 
 export function AIStudioPage() {
   const cache = useQueryClient()
-  const [selected, setSelected] = useState<string | null>(null)
+  const [selected, setSelected] = useState<string | null>(() => new URLSearchParams(window.location.search).get('thread'))
   const [repository, setRepository] = useState(() => new URLSearchParams(window.location.search).get('repo') || '')
   const [provider, setProvider] = useState(import.meta.env.MODE === 'preview' ? 'workspace' : 'managed')
   const [model, setModel] = useState('')
@@ -53,7 +53,7 @@ export function AIStudioPage() {
   const createRepo = useMutation({ mutationFn: () => ai.createRepository(repoName.trim(), repoDescription, repoPrivate), onSuccess: async value => { setRepository(value.full_name); setNewRepo(false); setNotice('Repository created: ' + value.full_name + '. Start a new chat to work on it.'); await cache.invalidateQueries({ queryKey: ['ai-repositories'] }) } })
   const busy = send.isPending || cursor.isPending || apply.isPending || (thread.data && thread.data.status !== 'idle')
   const account = useQuery({queryKey:['me'],queryFn:api.me})
-  const hasGitHub = !!account.data && account.data.login !== 'local'
+  const hasGitHub = !!account.data?.github_connected
   const ready = provider==='managed' ? hasGitHub : provider==='workspace' || (provider==='ollama' ? !!models.data?.models.length : connections.data?.find(c => c.provider === provider)?.connected)
   const error = send.error || cursor.error || sync.error || cursorRun.error || create.error || remove.error || threads.error || thread.error
 

@@ -2,27 +2,36 @@
 
 Data: 28 novembre 2026. Repository: cayn-dev/DevPulse. Architettura mantenuta: Electron 45, React/TypeScript, FastAPI/SQLAlchemy e installer NSIS personalizzato.
 
+## Stato corrente — 1 gennaio 2027
+
+Il branch di lavoro è `codex/devpulse-shared-workspace-readiness`; gli aggiornamenti documentali più recenti sono successivi al commit UI `59f808c`, da cui proviene la preview. Il [PR #1](https://github.com/cayn-dev/DevPulse/pull/1) è aperto in bozza. La preview più recente è [READY su Vercel](https://devpulse-gom240wwl-iacopoferrieri9-1139s-projects.vercel.app/) e richiede l'accesso Vercel. Cursor Agent CLI `2026.12.29-c9d2c23` è installato e `agent acp --help` risponde; login e conversazioni live non sono verificati. Codex si collega a DevPulse e segnala due modelli, senza prompt live. Claude Code CLI, avviata senza le variabili provider che DevPulse rimuove intenzionalmente, mostra `setup_required`; l'accesso della shell dipende da una credenziale ereditata dall'ambiente e non dimostra l'accesso nel profilo Claude ufficiale usato da DevPulse. Il prodotto pubblicato resta 0.5.0; non esiste una release stabile v1.0.
+
+Il progetto Supabase **DevPulse Accounts è attualmente in pausa**. La verifica email riuscita l'8 dicembre è uno storico precedente alla pausa, non prova lo stato attuale del login. Email e OAuth vanno ricontrollati dopo il ripristino. La preview non è production e il suo deploy non aggiorna i domini production.
+
 ## Verifica successiva — 8 dicembre 2026
 
 Questa verifica aggiorna lo stato dei servizi dopo la pubblicazione della 0.5.0; non costituisce una release stabile.
 
-- Account pubblico: endpoint configurato; email, Google e GitHub risultano attivi. L’accesso email è riuscito sulla preview e l’indirizzo risulta verificato. L’avvio OAuth live reindirizza a Google e GitHub; non è stato completato un accesso con callback per ciascun provider. Apple resta disattivato su scelta del proprietario.
+- Account pubblico (storico, 8 dicembre): endpoint configurato; email, Google e GitHub risultavano attivi. L’accesso email era riuscito sulla preview e l’indirizzo risultava verificato. L’avvio OAuth reindirizzava a Google e GitHub, ma non era stato completato un accesso con callback per ciascun provider. **Stato attuale: progetto Supabase in pausa**, quindi il servizio non è raggiungibile. Apple resta disattivato su scelta del proprietario.
 - DevPulse AI gestita: endpoint disponibile. Una nuova chiave OpenAI è stata salvata in Vercel Production e il redeploy successivo risulta Ready. Non è stata inviata un’inferenza a pagamento. La revoca della chiave precedente non è stata verificata dal backend e va confermata nell’account OpenAI.
 - Codex: handshake locale con Codex App Server riuscito, account autenticato e due modelli rilevati; non è stato inviato alcun prompt.
-- Claude e Cursor: Claude Code CLI è presente, ma il runtime DevPulse Claude usa l’Anthropic Agent SDK con API key separata e non è stato provato con una chiave. Cursor Agent CLI non è installato in questo ambiente, quindi non è stato possibile verificare l’ACP live.
-- Verifiche automatiche: 53 test backend e 19 test Node superati. Lint frontend con esito positivo e avvisi; build frontend completata con avviso sui chunk dell’editor superiori a 500 kB.
+- Claude Code: CLI ufficiale installata. Il controllo eseguito con l'ambiente di DevPulse mostra `setup_required`; il login della shell dipende da una credenziale d'ambiente che DevPulse rimuove intenzionalmente. Nessun prompt è stato inviato. Il login del profilo ufficiale deve essere completato/controllato dal pulsante Sign in in Agents.
+- Cursor Agent CLI `2026.12.29-c9d2c23` installato e `agent acp --help` risponde. Il login Cursor e i prompt/handoff live non sono verificati.
+- Verifiche automatiche attuali: 62 test backend, 10 desktop e 9 gateway superati; build TypeScript/Vite ed Electron completate con avviso sui chunk grandi di Monaco Editor. Smoke test del pacchetto aggiornato: 24 pagine, API locale, progetto temporaneo ed editor superati. `oxlint` termina con codice 0 e segnala avvisi su hook React, date durante il render e chiavi JSX. L’audit npm non segnala problemi nelle dipendenze di produzione; nel tree completo restano solo vulnerabilità basse in dipendenze di sviluppo.
 - Distribuzione: GitHub pubblica ancora la 0.5.0; non esiste tag v1.0.0. Gli installer diretti restano non firmati. La pubblicazione Microsoft Store è rinviata al passaggio finale richiesto dal proprietario.
 
 ## Lavoro in corso — 8 dicembre 2026
 
 - **Conversations** ora ha una chat DevPulse condivisa. La cronologia resta nel workspace locale; Codex, Claude e Cursor mantengono sessioni native distinte. Il passaggio tra provider chiede conferma e invia fino a 24 messaggi recenti (30.000 caratteri) insieme alla richiesta successiva. Nessun trasferimento avviene al solo cambio di selezione.
+- **Claude Code** usa la CLI ufficiale in restricted mode, con strumenti file confinati al progetto e permission mode `manual` valido per la modalità Ask. **Cursor Agent** avvia processi ACP distinti per cartella e legge selettori modello supportati dallo standard. Il CLI Cursor non è installato su questo PC; la guida ora indica l'installer PowerShell ufficiale per Windows e il controllo della disponibilità ACP.
 - **Vercel Environments** ora include create, replace e delete delle variabili; non mostra valori salvati e richiede un valore nuovo per sostituirli. Deployment details aggiunge l’annullamento confermato dei build ancora attivi. Le route corrispondenti sono state aggiunte anche al gateway web.
-- Build frontend TypeScript/Vite completata; moduli FastAPI importati, compilazione Python e controllo whitespace completati. Nessun test automatico è stato eseguito in questo passaggio e nessuna operazione live è stata lanciata su agenti o Vercel.
-- Queste modifiche non sono ancora in una release GitHub o in una preview Vercel. Il prodotto pubblicato resta 0.5.0; la v1.0, l’installer firmato e Microsoft Store richiedono ulteriore completamento e verifica.
+- 62 test backend, 10 test desktop e 9 test gateway passano. Build TypeScript/Vite e pacchetto Electron completati; i chunk Monaco restano sopra 500 kB. Lo smoke test dell’app compilata passa tutte le 24 pagine e il percorso editor.
+- La preview di questa verifica storica era `devpulse-kuh9kihfj-iacopoferrieri9-1139s-projects.vercel.app`; la preview corrente è indicata nella sezione iniziale.
+- Non sono stati inviati prompt live a Claude, Cursor o DevPulse AI, né effettuate scritture Vercel con un token dell’app. La v1.0 e la firma Windows restano da completare.
 
 ## Risultato
 
-L’interfaccia usa nero OLED, bianco e grigi neutri. Vetro e riflessi sono concentrati su navigazione e ripresa del progetto; gli altri contenuti mantengono superfici semplici. Sono stati rimossi gli accenti blu/viola, incluso il selettore del colore. Il tema chiaro resta disponibile e neutro. Il codice conserva l’evidenziazione della sintassi nell’editor.
+L’interfaccia usa nero OLED, bianco e grigi neutri. Vetro e riflessi sono concentrati su navigazione e ripresa del progetto; gli altri contenuti mantengono superfici semplici. Sono stati rimossi gli accenti blu/viola, incluso il selettore del colore. Il tema dell'app è fissato sul nero OLED. Il codice conserva l’evidenziazione della sintassi nell’editor.
 
 La home usa progetti, sessioni, connessioni, attività e deployment del workspace corrente. Navigazione, ricerca rapida, stati vuoti, errori e caricamenti restano utilizzabili anche senza integrazioni configurate. I moduli nuovi utilizzano servizi reali del processo desktop; nel browser le funzioni riservate al computer mostrano il collegamento al download.
 
@@ -34,7 +43,7 @@ La home usa progetti, sessioni, connessioni, attività e deployment del workspac
 | Download Manager | DownloadItem isolato, byte/velocità, pausa/ripresa, annullamento, riprova, storico e apertura esplicita | Solo indirizzi HTTPS pubblici dei provider ammessi; ripresa dipende dal server |
 | Updates | Versioni e canali GitHub, note, download reale, verifica dimensione/SHA-256, ricontrollo prima dell’avvio di NSIS | Installer non firmato; avvio bloccabile da Windows; portatile aggiornato manualmente |
 | Avvio | Fasi collegate a directory, backend, sessione e interfaccia; errore con riprova | Splash non sottoposta a un collaudo visivo completo dell’eseguibile installato |
-| Account DevPulse | Identità indipendente, email/password, verifica e recupero via codice, OAuth PKCE Google/Apple, token cifrati | Progetto Supabase e provider da configurare; nessun servizio account pubblico gestito incluso |
+| Account DevPulse | Identità indipendente, email/password, verifica e recupero via codice, OAuth PKCE Google/GitHub/Apple, token cifrati | Gateway account gestito configurato; Supabase è in pausa e i provider reali richiedono un nuovo controllo dopo il ripristino. Apple è disattivato |
 | GitHub | Più credenziali salvate; attivazione verificata; disconnessione conserva dati locali | Permessi e revoca remota dipendono da GitHub; operazioni live multiaccount non eseguite in questa verifica |
 | Preferenze | Impostazioni persistenti e scritture in sequenza; cartella download e percorso VS Code scelti dall’utente | Avvio automatico soggetto alle impostazioni Windows |
 | Automation | Controlli periodici reali per repository e deployment, storico e notifiche dei nuovi errori | Solo mentre DevPulse è aperto, facoltativi e disattivati inizialmente |

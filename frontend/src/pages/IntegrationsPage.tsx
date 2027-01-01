@@ -21,7 +21,7 @@ const required:Status = {label:'Setup required',tone:'warn'}
 const localAvailable:Status = {label:'Available locally',detail:'Workspace tool'}
 const keyDescriptions:Record<string,string> = {
   openai:'Use the OpenAI Responses API for DevPulse AI conversations and repository proposals.',
-  anthropic:'Use the Anthropic API for DevPulse AI or verify Claude Agent in the Agents workspace.',
+  anthropic:'Use the Anthropic API for DevPulse AI. Claude Code CLI signs in separately on this computer.',
   cursor:'Run Cursor Cloud on a repository and synchronize its result in DevPulse AI.',
 }
 
@@ -73,8 +73,8 @@ export function IntegrationsPage() {
   }
   const catalog:Connector[]=[
     {id:'codex',name:'OpenAI Codex',category:'AI providers',icon:Terminal,text:'Local Codex threads, streaming replies and tool approvals.',doc:'https://developers.openai.com/codex/app-server/',route:'/app/guides?agent=codex',status:agentStatus('codex')},
-    {id:'claude',name:'Claude Agent',category:'AI providers',icon:Asterisk,text:'Project sessions through the Claude Agent SDK.',doc:'https://code.claude.com/docs/en/agent-sdk/overview',route:'/app/guides?agent=claude',status:agentStatus('claude')},
-    {id:'cursor',name:'Cursor',category:'AI providers',icon:SquareTerminal,text:'Native agent sessions through the Cursor CLI and ACP.',doc:'https://cursor.com/cli',route:'/app/guides?agent=cursor',status:agentStatus('cursor')},
+    {id:'claude',name:'Claude Code',category:'AI providers',icon:Asterisk,text:'Run the official Claude Code CLI in DevPulse with your local Anthropic sign-in.',doc:'https://code.claude.com/docs/en/cli-reference',route:'/app/guides?agent=claude',status:agentStatus('claude')},
+    {id:'cursor',name:'Cursor Agent',category:'AI providers',icon:SquareTerminal,text:'Local project sessions through the official Cursor Agent CLI and ACP. Windows setup uses PowerShell.',doc:'https://cursor.com/install?win32=true',route:'/app/guides?agent=cursor',status:agentStatus('cursor')},
     {id:'github',name:'GitHub',category:'Version control',icon:Github,text:'Repositories, pull requests and issues with scoped access.',doc:'https://docs.github.com/en/authentication',route:web?'/app/repositories':'/connect',status:local.isPending?pending:local.isError?unavailable:local.data?.github_configured?{label:web?'Public profile':'Account linked',authorized:true,detail:'@'+(local.data.public_login||user.login),tone:'good'}:required},
     {id:'git',name:'Git',category:'Version control',icon:GitBranch,text:'Local commits, branches and working-tree diffs.',doc:'https://git-scm.com/doc',route:'/app/git',status:localStatus(local.data?.git)},
     {id:'vercel',name:'Vercel',category:'Deployment',icon:Triangle,text:'Inspect deployment logs and review builds before publishing.',doc:'https://vercel.com/docs/rest-api',route:'/app/deployments',status:vercel.isPending?pending:vercel.isError?unavailable:vercel.data?.connected?{label:'Connected',authorized:true,tone:'good',detail:vercel.data.username}:required},
@@ -99,7 +99,7 @@ export function IntegrationsPage() {
       {c.doc.startsWith('/')?<Link className="ref-doc" to={c.doc}>Guide <ExternalLink size={11}/></Link>:<a className="ref-doc" href={c.doc} target="_blank" rel="noreferrer">Documentation <ExternalLink size={11}/></a>}</footer>
     </article>)}</div>
     {!list.length&&<div className="ref-empty">No integrations match these filters. <button onClick={()=>{setTab('all');setCategory(null);setSearch('')}}>Show all integrations</button></div>}
-    <div className="ref-credentials-bar"><div><strong>DevPulse AI credentials</strong><p>{web?"Use the server-managed AI in this workspace.":"Configure OpenAI, Anthropic or Cursor Cloud API access separately from native agent sign-in."}</p></div>{web?<Link className="button button-secondary" to="/app/assistant">Open managed chat →</Link>:<Button onClick={()=>setCredentials('openai')}><KeyRound size={14}/>API credentials</Button>}</div>
+    <div className="ref-credentials-bar"><div><strong>DevPulse AI credentials</strong><p>{web?"Use the server-managed AI in this workspace.":"Configure provider API access for DevPulse AI. Native Codex, Claude Code and Cursor sign-in is managed by each local CLI."}</p></div>{web?<Link className="button button-secondary" to="/app/assistant">Open managed chat →</Link>:<Button onClick={()=>setCredentials('openai')}><KeyRound size={14}/>API credentials</Button>}</div>
     {openCredential&&<Dialog title="DevPulse AI credentials" onClose={()=>setCredentials(null)}>{credentialsContent}</Dialog>}
   </div>
 }

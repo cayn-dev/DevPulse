@@ -81,8 +81,11 @@ class RuntimeState:
         self.save_conversations()
         return conversation
 
-    def append_conversation_message(self, conversation, role, text, provider):
-        conversation["messages"].append({"role": role, "text": redact(text), "provider": provider, "timestamp": now()})
+    def append_conversation_message(self, conversation, role, text, provider, metadata=None):
+        message = {"role": role, "text": redact(text), "provider": provider, "timestamp": now()}
+        if metadata:
+            message.update(redact(metadata))
+        conversation["messages"].append(message)
         conversation["messages"] = conversation["messages"][-2000:]
         conversation["updated_at"] = now()
         if role == "user" and conversation["title"] == "New conversation":
@@ -100,6 +103,7 @@ class RuntimeState:
             if message.get("role") == "assistant" and message.get("text"):
                 self.append_conversation_message(conversation, "assistant", message["text"], session["provider"])
         session["shared_synced_messages"] = len(messages)
+        session["shared_context_index"] = len(conversation["messages"])
         self.save()
 
     def public_conversation(self, conversation):

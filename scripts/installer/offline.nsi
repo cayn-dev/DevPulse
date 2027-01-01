@@ -86,7 +86,10 @@ Section "DevPulse workspace (required)"
   ready:
   SetOutPath "$INSTDIR\app"
   ClearErrors
-  File /r "${APP_DIR}\*"
+  ; NSIS treats the extensionless `*` pattern inconsistently on some Windows
+  ; systems during extraction. Use the complete-file pattern so Electron's
+  ; root runtime files and every nested resource are unpacked.
+  File /r "${APP_DIR}\*.*"
   IfErrors copy_failed
   FileOpen $0 "$INSTDIR\app\.devpulse-install" w
   FileWrite $0 "DevPulse ${VERSION}"

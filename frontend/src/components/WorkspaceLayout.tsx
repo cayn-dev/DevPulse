@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Activity, ArrowUpRight, BarChart3, ChevronDown, ChevronLeft, ChevronRight,
   Command, Compass, FolderHeart, FolderOpen, LayoutDashboard, LogOut, Menu,
-  Moon, Search, Settings2, Star, Sun, X, Sparkles, Cable,
+  Search, Settings2, Star, X, Sparkles, Cable,
 } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
@@ -11,7 +11,6 @@ import { api } from '../lib/api'
 import type { User } from '../lib/types'
 import { Brand } from './Brand'
 import { IconButton, Input } from './Primitives'
-import { useTheme } from './Theme'
 import { useToast } from './Toast'
 
 const primaryLinks = [
@@ -41,7 +40,6 @@ export function WorkspaceLayout({ user }: { user: User }) {
   const navigate = useNavigate()
   const client = useQueryClient()
   const showToast = useToast()
-  const { theme, toggleTheme } = useTheme()
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem('devpulse-sidebar-collapsed') === 'true')
   const [mobileOpen, setMobileOpen] = useState(false)
   const [accountOpen, setAccountOpen] = useState(false)
@@ -172,7 +170,6 @@ export function WorkspaceLayout({ user }: { user: User }) {
             <button className="global-search-trigger" onClick={() => setCommandOpen(true)} aria-label="Search or navigate">
               <Search size={15} /><span>Search your workspace</span><kbd>⌘ K</kbd>
             </button>
-            <IconButton label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'} onClick={toggleTheme}>{theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}</IconButton>
             <a className="top-github-link" href={'https://github.com/' + user.login} target="_blank" rel="noreferrer" aria-label="Open GitHub profile"><ArrowUpRight size={17} /></a>
           </div>
         </header>

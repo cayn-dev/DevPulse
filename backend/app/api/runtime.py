@@ -1,17 +1,18 @@
 import asyncio
 import json
+import re
 from contextlib import suppress
 from pathlib import Path
 from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
+from app.api.ai import ChatBody as AssistantChatBody, chat as assistant_chat
 from app.api.deps import require_same_origin
 from app.api.local_access import local_owner
 from app.api.projects import get_project
-from app.api.ai import connection
-from app.core.security import decrypt_secret
 from app.core.database import get_db
+from app.models.ai import AIThread
 from app.runtime.adapters import CodexAdapter, CursorAdapter
 from app.runtime.claude import ClaudeAdapter
 from app.runtime.transport import RuntimeErrorSafe
@@ -102,8 +103,6 @@ async def events(request: Request, after: int = 0, user=Depends(local_owner)):
 @router.post("/{provider}/connect", dependencies=write)
 async def connect(provider: str, user=Depends(local_owner), db=Depends(get_db)):
     a = adapter(provider, user.id)
-    if provider == "claude":
-        a.key = decrypt_secret(connection(db, user, "anthropic").encrypted_key)
     try:
         return await a.connect()
     except Exception as exc:
@@ -153,6 +152,11 @@ class SharedMessage(BaseModel):
     text: str = Field(min_length=1, max_length=50000)
     model: str | None = Field(default=None, max_length=160)
     mode: str = Field(default="ask", max_length=40)
+
+
+class SharedAssistantMessage(BaseModel):
+    text: str = Field(min_length=1, max_length=16000)
+    paths: list[str] = Field(default_factory=list, max_length=8)
 
 
 class SharedEdit(BaseModel):
@@ -239,6 +243,8 @@ async def create_shared_conversation(body: SharedConversationBody, user=Depends(
     validate_options(a, body.model, body.mode)
     sid = await a.create(project.path, body.model, body.mode)
     session = state.register(user.id, a.provider, sid, project.id, project.path, body.model, body.mode, body.title or "New conversation")
+    if a.provider == "claude":
+        session["claude_started"] = False
     conversation = state.create_conversation(user.id, project.id, project.path, a.provider, sid, body.title or "New conversation")
     session["shared_conversation_id"] = conversation["id"]
     session["shared_synced_messages"] = 0
@@ -287,6 +293,8 @@ async def switch_shared_provider(cid: str, body: SharedSwitchBody, user=Depends(
     validate_options(a, body.model, body.mode)
     sid = await a.create(project.path, body.model, body.mode)
     session = state.register(user.id, body.provider, sid, project.id, project.path, body.model, body.mode, conversation["title"])
+    if body.provider == "claude":
+        session["claude_started"] = False
     session["shared_conversation_id"] = conversation["id"]
     session["shared_synced_messages"] = 0
     conversation["provider"] = body.provider
@@ -320,10 +328,11 @@ async def send_shared_message(cid: str, body: SharedMessage, user=Depends(local_
     except ValueError as exc:
         raise HTTPException(409, str(exc)) from exc
 
-    context_transfer = conversation.pop("needs_context_transfer", False)
+    context_transfer = bool(conversation.get("needs_context_transfer", False))
     provider_text = body.text
     if context_transfer:
-        history = conversation["messages"][-24:]
+        context_index = max(0, int(session.get("shared_context_index", 0)))
+        history = conversation["messages"][max(context_index, len(conversation["messages"]) - 24):]
         transcript = "\n\n".join(
             f"[{row['role'].upper()} via {row.get('provider', 'DevPulse')}]: {row['text']}"
             for row in history if row.get("text")
@@ -343,6 +352,9 @@ async def send_shared_message(cid: str, body: SharedMessage, user=Depends(local_
     async def turn():
         try:
             await a.send_message(session, provider_text, body.model, body.mode)
+            if context_transfer:
+                conversation["needs_context_transfer"] = False
+                state.save_conversations()
         except Exception as exc:
             a.emit(session["id"], "error", {"message": str(exc) if isinstance(exc, RuntimeErrorSafe) else "The provider could not complete this turn. Check authentication and reconnect."})
             state.release(session["id"], "error")
@@ -350,6 +362,80 @@ async def send_shared_message(cid: str, body: SharedMessage, user=Depends(local_
             active.pop(session["id"], None)
     active[session["id"]] = asyncio.create_task(turn())
     return {"accepted": True, "context_transferred": context_transfer}
+
+
+def github_repository(remote_url):
+    match = re.search(r"github\.com[:/]([^/\s:]+)/([^/\s?#]+?)(?:\.git)?$", str(remote_url or "").rstrip("/"), re.IGNORECASE)
+    if not match:
+        return None
+    owner, name = match.groups()
+    return f"{owner}/{name}"
+
+
+def assistant_history(conversation):
+    selected = []
+    length = 0
+    for message in reversed(conversation.get("messages", [])[-24:]):
+        text = str(message.get("text", ""))
+        if not text:
+            continue
+        addition = len(text)
+        if length + addition > 30000:
+            remaining = 30000 - length
+            if remaining > 0:
+                selected.append({"role": message.get("role", "assistant"), "text": text[-remaining:], "provider": message.get("provider", "DevPulse")})
+            break
+        selected.append({"role": message.get("role", "assistant"), "text": text, "provider": message.get("provider", "DevPulse")})
+        length += addition
+    return [{"id": str(index), **message} for index, message in enumerate(reversed(selected))]
+
+
+@router.post("/conversations/{cid}/devpulse-ai", dependencies=write)
+async def ask_devpulse_ai(cid: str, body: SharedAssistantMessage, request: Request, user=Depends(local_owner), db=Depends(get_db)):
+    conversation = shared_conversation_for(cid, user.id)
+    if conversation.get("archived"):
+        raise HTTPException(409, "Restore this conversation before sending a message.")
+    session = state.sessions.get(conversation.get("session_id"))
+    if session and session.get("status") in {"running", "awaiting_approval"}:
+        raise HTTPException(409, "Wait for the active agent or interrupt it before asking DevPulse AI.")
+    project = get_project(db, user, conversation["project_id"])
+    repository = github_repository(project.remote_url)
+    if body.paths and not repository:
+        raise HTTPException(422, "Attach repository files only after connecting this project to GitHub.")
+
+    thread_id = conversation.get("ai_thread_id")
+    thread = db.query(AIThread).filter_by(id=thread_id, user_id=user.id).one_or_none() if thread_id else None
+    if not thread:
+        thread = AIThread(user_id=user.id, title=conversation.get("title") or "Shared conversation", repository=repository)
+        db.add(thread)
+        db.flush()
+        conversation["ai_thread_id"] = thread.id
+    elif repository and not thread.repository:
+        thread.repository = repository
+    thread.messages = assistant_history(conversation)
+    db.commit()
+    state.save_conversations()
+
+    result = await assistant_chat(
+        thread.id,
+        AssistantChatBody(provider="managed", text=body.text, paths=body.paths, project_id=project.id),
+        request,
+        user,
+        db,
+    )
+    messages = result.get("messages", [])
+    user_message = next((message for message in reversed(messages) if message.get("role") == "user"), None)
+    assistant_message = next((message for message in reversed(messages) if message.get("role") == "assistant"), None)
+    if not user_message or not assistant_message:
+        raise HTTPException(502, "DevPulse AI returned an incomplete response.")
+
+    state.append_conversation_message(conversation, "user", body.text, "managed")
+    metadata = {key: assistant_message[key] for key in ("tool", "links", "issue_draft", "proposal") if key in assistant_message}
+    state.append_conversation_message(conversation, "assistant", assistant_message.get("text", ""), "managed", metadata)
+    conversation["needs_context_transfer"] = True
+    conversation["updated_at"] = now()
+    state.save_conversations()
+    return {"accepted": True, "ai_thread_id": thread.id, "message": assistant_message, "context_transferred": True}
 
 
 @router.get("/{provider}/sessions")
@@ -370,7 +456,11 @@ async def create(provider: str, body: SessionBody, user=Depends(local_owner), db
     validate_options(a, body.model, body.mode)
     sid = await a.create(project.path, body.model, body.mode)
     loaded.add((user.id, provider, sid))
-    return state.public(state.register(user.id, provider, sid, project.id, project.path, body.model, body.mode))
+    session = state.register(user.id, provider, sid, project.id, project.path, body.model, body.mode)
+    if provider == "claude":
+        session["claude_started"] = False
+        state.save()
+    return state.public(session)
 
 
 @router.get("/{provider}/sessions/{sid}")
